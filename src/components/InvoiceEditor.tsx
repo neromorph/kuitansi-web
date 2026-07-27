@@ -3,33 +3,10 @@ import { supabase } from '../lib/supabase';
 import { formatRupiah, generateInvoiceNumber } from '../lib/utils';
 import InvoiceForm from './InvoiceForm';
 import InvoicePreview from './InvoicePreview';
-import html2pdf from 'html2pdf.js';
+import type { InvoiceData, InvoiceItem } from '../lib/types';
 
-export interface InvoiceItem {
-  description: string;
-  price: number;
-  quantity: number;
-}
+// Ponytail: html2pdf.js is browser-only, import dynamically inside handleDownload
 
-export interface InvoiceData {
-  invoiceNumber: string;
-  poNumber: string;
-  issueDate: string;
-  dueDate: string;
-  senderName: string;
-  senderAddress: string;
-  senderNpwp: string;
-  clientName: string;
-  clientPhone: string;
-  items: InvoiceItem[];
-  ppn: number;
-  discount: number;
-  shipping: number;
-  bankName: string;
-  bankAccount: string;
-  bankHolder: string;
-  notes: string;
-}
 
 export default function InvoiceEditor() {
   const [user, setUser] = useState<any>(null);
@@ -79,7 +56,9 @@ export default function InvoiceEditor() {
   const ppnAmount = subtotal * (data.ppn / 100);
   const total = subtotal + ppnAmount - data.discount + data.shipping;
 
-  const handleDownload = () => {
+  const handleDownload = async () => {
+    // Dynamic import — only runs in browser (avoids SSR crash)
+    const html2pdf = (await import('html2pdf.js')).default;
     const element = document.getElementById('pdf-template');
     if (!element) return;
     html2pdf().set({

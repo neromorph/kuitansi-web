@@ -1,4 +1,4 @@
-import { InvoiceData, InvoiceItem } from './InvoiceEditor';
+import type { InvoiceData, InvoiceItem } from '../lib/types';
 
 interface Props {
   data: InvoiceData;

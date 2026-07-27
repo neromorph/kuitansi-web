@@ -1,4 +1,4 @@
-import { InvoiceData } from './InvoiceEditor';
+import type { InvoiceData } from '../lib/types';
 import { formatRupiah } from '../lib/utils';
 import ProUpgradeButton from './ui/ProUpgradeButton';
 

@@ -9,7 +9,7 @@ declare global {
   }
 }
 
-export function ProUpgradeButton() {
+export default function ProUpgradeButton() {
   const [isLoading, setIsLoading] = useState(false);
 
   useEffect(() => {

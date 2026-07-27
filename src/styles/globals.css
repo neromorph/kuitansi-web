@@ -1,8 +1,2 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
-
-@media print {
-  .no-print { display: none !important; }
-  body { background: white; }
-}
+@import "tailwindcss/preflight.css";
+@import "tailwindcss/utilities.css";
