@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '../lib/supabase';
-import { formatRupiah, generateInvoiceNumber } from '../lib/utils';
+import { formatRupiah } from '../lib/utils';
+import { computeTotals, toDbRow, emptyInvoice } from '../lib/invoice';
 import InvoiceForm from './InvoiceForm';
 import InvoicePreview from './InvoicePreview';
 import type { InvoiceData, InvoiceItem } from '../lib/types';
@@ -13,25 +14,7 @@ export default function InvoiceEditor() {
   const [profile, setProfile] = useState<any>(null);
   const [isPro, setIsPro] = useState(false);
 
-  const [data, setData] = useState<InvoiceData>({
-    invoiceNumber: generateInvoiceNumber(),
-    poNumber: '',
-    issueDate: new Date().toISOString().split('T')[0],
-    dueDate: '',
-    senderName: '',
-    senderAddress: '',
-    senderNpwp: '',
-    clientName: '',
-    clientPhone: '',
-    items: [{ description: '', price: 0, quantity: 1 }],
-    ppn: 11,
-    discount: 0,
-    shipping: 0,
-    bankName: '',
-    bankAccount: '',
-    bankHolder: '',
-    notes: 'Pembayaran maks 7 hari setelah invoice terbit.',
-  });
+  const [data, setData] = useState<InvoiceData>(emptyInvoice);
 
   useEffect(() => {
     supabase.auth.getUser().then(({ data: { user } }) => {
@@ -52,9 +35,7 @@ export default function InvoiceEditor() {
     });
   }, []);
 
-  const subtotal = data.items.reduce((sum, item) => sum + (item.price * item.quantity), 0);
-  const ppnAmount = subtotal * (data.ppn / 100);
-  const total = subtotal + ppnAmount - data.discount + data.shipping;
+  const totals = computeTotals(data);
 
   const handleDownload = async () => {
     // Dynamic import — only runs in browser (avoids SSR crash)
@@ -71,7 +52,7 @@ export default function InvoiceEditor() {
   };
 
   const handleWhatsApp = () => {
-    const text = `Halo ${data.clientName}, berikut ringkasan tagihan Anda:\n\nNo. Invoice: ${data.invoiceNumber}\nTotal: ${formatRupiah(total)}\n\nSilakan cek dokumen PDF yang saya lampirkan. Terima kasih!`;
+    const text = `Halo ${data.clientName}, berikut ringkasan tagihan Anda:\n\nNo. Invoice: ${data.invoiceNumber}\nTotal: ${formatRupiah(totals.total)}\n\nSilakan cek dokumen PDF yang saya lampirkan. Terima kasih!`;
     window.open(`https://wa.me/${data.clientPhone}?text=${encodeURIComponent(text)}`, '_blank');
   };
 
@@ -79,27 +60,8 @@ export default function InvoiceEditor() {
     if (!user) return;
     const { error } = await supabase.from('invoices').insert({
       user_id: user.id,
-      invoice_number: data.invoiceNumber,
-      client_name: data.clientName,
-      issue_date: data.issueDate,
-      due_date: data.dueDate,
-      total_amount: total,
       status: 'UNPAID',
-      data: {
-        items: data.items,
-        ppn: data.ppn,
-        discount: data.discount,
-        shipping: data.shipping,
-        bank_name: data.bankName,
-        bank_account: data.bankAccount,
-        bank_holder: data.bankHolder,
-        notes: data.notes,
-        sender_name: data.senderName,
-        sender_address: data.senderAddress,
-        sender_npwp: data.senderNpwp,
-        client_phone: data.clientPhone,
-        po_number: data.poNumber,
-      }
+      ...toDbRow(data, totals),
     });
     if (error) alert('Gagal menyimpan: ' + error.message);
     else alert('Invoice berhasil tersimpan!');
@@ -113,9 +75,9 @@ export default function InvoiceEditor() {
       <div className="flex-1">
         <InvoicePreview
           data={data}
-          subtotal={subtotal}
-          ppnAmount={ppnAmount}
-          total={total}
+          subtotal={totals.subtotal}
+          ppnAmount={totals.ppnAmount}
+          total={totals.total}
           isPro={isPro}
           profile={profile}
           user={user}
