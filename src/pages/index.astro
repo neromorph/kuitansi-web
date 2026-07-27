@@ -2,23 +2,6 @@
 import Layout from '../layouts/Layout.astro';
 import InvoiceEditor from '../components/InvoiceEditor';
 ---
-<Layout>
-  <header class="bg-white border-b py-4 px-6 flex justify-between items-center no-print">
-    <div class="flex items-center gap-2">
-      <h1 class="text-xl font-bold text-gray-800">kuitansi.web.id</h1>
-      <span class="text-xs bg-blue-100 text-blue-700 px-2 py-0.5 rounded">Beta</span>
-    </div>
-    <nav class="flex gap-4 text-sm">
-      <a href="/login" class="text-blue-600 hover:underline">Login / Daftar</a>
-      <a href="/dashboard" class="text-gray-600 hover:text-gray-900">Dashboard</a>
-    </nav>
-  </header>
-
-  <main class="py-8">
-    <InvoiceEditor client:load />
-  </main>
-
-  <footer class="text-center py-8 text-sm text-gray-500 no-print">
-    <p>© 2024 kuitansi.web.id - Invoice Generator untuk UMKM Indonesia</p>
-  </footer>
+<Layout title="kuitansi.web.id - Invoice Generator">
+  <InvoiceEditor client:load />
 </Layout>
