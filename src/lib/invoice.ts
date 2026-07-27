@@ -65,3 +65,26 @@ export function toDbRow(data: InvoiceData, totals: Pick<InvoiceTotals, 'total'>)
     },
   };
 }
+
+// Default Invoice state. Mirrors the previous inline initializer in InvoiceEditor.
+export function emptyInvoice(): InvoiceData {
+  return {
+    invoiceNumber: generateInvoiceNumber(),
+    poNumber: '',
+    issueDate: new Date().toISOString().split('T')[0],
+    dueDate: '',
+    senderName: '',
+    senderAddress: '',
+    senderNpwp: '',
+    clientName: '',
+    clientPhone: '',
+    items: [{ description: '', price: 0, quantity: 1 }],
+    ppn: 11,
+    discount: 0,
+    shipping: 0,
+    bankName: '',
+    bankAccount: '',
+    bankHolder: '',
+    notes: 'Pembayaran maks 7 hari setelah invoice terbit.',
+  };
+}

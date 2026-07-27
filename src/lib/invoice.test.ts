@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { computeTotals, toDbRow } from './invoice';
+import { computeTotals, toDbRow, emptyInvoice } from './invoice';
 import type { InvoiceData } from './types';
 
 const sample: InvoiceData = {
@@ -44,4 +44,11 @@ assert.equal(row.data.sender_npwp, sample.senderNpwp);
 assert.equal(row.data.client_phone, sample.clientPhone);
 assert.equal(row.data.po_number, 'PO-1');
 
-console.log('toDbRow passed');
+const fresh = emptyInvoice();
+assert.equal(fresh.items.length, 1);
+assert.equal(fresh.items[0].quantity, 1);
+assert.equal(fresh.ppn, 11);
+assert.equal(fresh.discount, 0);
+assert.match(fresh.invoiceNumber, /^INV\/\d{4}\/\d{2}\/\d{2}\/\d{3}$/);
+
+console.log('invoice.ts checks passed');
