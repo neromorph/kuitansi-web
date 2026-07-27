@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { computeTotals } from './invoice';
+import { computeTotals, toDbRow } from './invoice';
 import type { InvoiceData } from './types';
 
 const sample: InvoiceData = {
@@ -31,4 +31,17 @@ assert.equal(totals.subtotal, 250000);
 assert.equal(totals.ppnAmount, 27500);
 assert.equal(totals.total, 272500);
 
-console.log('computeTotals passed');
+const row = toDbRow(sample, totals);
+assert.equal(row.invoice_number, sample.invoiceNumber);
+assert.equal(row.client_name, sample.clientName);
+assert.equal(row.issue_date, sample.issueDate);
+assert.equal(row.due_date, sample.dueDate);
+assert.equal(row.total_amount, totals.total);
+assert.equal(row.data.items.length, 2);
+assert.equal(row.data.ppn, 11);
+assert.equal(row.data.bank_name, 'BCA');
+assert.equal(row.data.sender_npwp, sample.senderNpwp);
+assert.equal(row.data.client_phone, sample.clientPhone);
+assert.equal(row.data.po_number, 'PO-1');
+
+console.log('toDbRow passed');
