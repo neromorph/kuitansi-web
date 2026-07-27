@@ -1,0 +1,18 @@
+---
+export interface Props {
+  title?: string;
+}
+const { title = 'kuitansi.web.id - Invoice & Receipt Generator' } = Astro.props;
+---
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width" />
+  <meta name="description" content="Aplikasi pembuat Invoice digital instan untuk UMKM dan freelancer di Indonesia." />
+  <title>{title}</title>
+</head>
+<body class="bg-gray-50 text-gray-900 min-h-screen">
+  <slot />
+</body>
+</html>

@@ -1,0 +1,43 @@
+---
+import Layout from '../layouts/Layout.astro';
+---
+<Layout title="Login - kuitansi.web.id">
+  <main class="flex flex-col items-center justify-center min-h-screen p-4">
+    <h1 class="text-2xl font-bold mb-6">Login / Daftar</h1>
+    <p class="mb-6 text-center text-gray-600">
+      Login untuk menyimpan profil toko, logo, dan riwayat invoice Anda.
+    </p>
+    <div class="flex flex-col gap-3 w-full max-w-xs">
+      <button id="google-login" class="bg-white border border-gray-300 px-4 py-2 rounded shadow hover:bg-gray-50 transition">
+        Masuk dengan Google
+      </button>
+      <div class="relative text-center my-2">
+        <span class="bg-gray-50 px-2 text-sm text-gray-500 relative z-10">atau</span>
+        <div class="absolute inset-0 flex items-center"><div class="w-full border-t border-gray-200"></div></div>
+      </div>
+      <form id="magic-link-form" class="flex flex-col gap-2">
+        <input type="email" id="email" placeholder="Email Anda" required class="border rounded px-3 py-2" />
+        <button type="submit" class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 transition">
+          Kirim Magic Link
+        </button>
+      </form>
+    </div>
+    <a href="/" class="mt-8 text-blue-600 hover:underline">← Kembali ke Editor</a>
+  </main>
+
+  <script>
+    import { supabase } from '../lib/supabase';
+    
+    document.getElementById('google-login')?.addEventListener('click', async () => {
+      await supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: window.location.origin } });
+    });
+    
+    document.getElementById('magic-link-form')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const email = (document.getElementById('email') as HTMLInputElement).value;
+      const { error } = await supabase.auth.signInWithOtp({ email, options: { emailRedirectTo: window.location.origin } });
+      if (error) alert(error.message);
+      else alert('Link login telah dikirim ke email Anda!');
+    });
+  </script>
+</Layout>
