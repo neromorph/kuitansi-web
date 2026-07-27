@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '../lib/supabase';
-import { formatRupiah } from '../lib/utils';
+import { formatRupiah, generateInvoiceNumber } from '../lib/utils';
 import { computeTotals, toDbRow, emptyInvoice } from '../lib/invoice';
 import InvoiceForm from './InvoiceForm';
 import InvoicePreview from './InvoicePreview';
@@ -14,9 +14,18 @@ export default function InvoiceEditor() {
   const [profile, setProfile] = useState<any>(null);
   const [isPro, setIsPro] = useState(false);
 
-  const [data, setData] = useState<InvoiceData>(emptyInvoice);
+  const [data, setData] = useState<InvoiceData>(() => ({
+    ...emptyInvoice(),
+    invoiceNumber: '',
+    issueDate: '',
+  }));
 
   useEffect(() => {
+    setData(d => ({
+      ...d,
+      invoiceNumber: d.invoiceNumber || generateInvoiceNumber(),
+      issueDate: d.issueDate || new Date().toISOString().split('T')[0],
+    }));
     supabase.auth.getUser().then(({ data: { user } }) => {
       setUser(user);
       if (user) {
