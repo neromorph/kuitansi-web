@@ -1,12 +1,12 @@
 import { useState, useEffect } from 'react';
 import InvoicePreview from './InvoicePreview';
-import { supabase } from '../lib/supabase';
+import { useSession } from '../lib/useSession';
 import type { InvoiceData } from '../lib/types';
 
 export default function PreviewPage() {
   const [data, setData] = useState<InvoiceData | null>(null);
-  const [isPro, setIsPro] = useState(false);
   const [settings, setSettings] = useState<{ logoUrl: string; stampUrl: string; qrisUrl: string } | null>(null);
+  const { isPro } = useSession();
 
   useEffect(() => {
     const raw = localStorage.getItem('invoice_data');
@@ -18,15 +18,6 @@ export default function PreviewPage() {
       const s = JSON.parse(rawSettings);
       setSettings({ logoUrl: s.logoUrl, stampUrl: s.stampUrl, qrisUrl: s.qrisUrl });
     }
-
-    // ponytail: isPro=false stub; sync with profiles.is_pro when Pro-gate (scope 6/8) lands
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      if (session) {
-        supabase.from('profiles').select('is_pro').eq('id', session.user.id).single().then(({ data: profile }) => {
-          if (profile) setIsPro(profile.is_pro);
-        });
-      }
-    });
   }, []);
 
   if (!data) {

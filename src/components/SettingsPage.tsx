@@ -1,6 +1,7 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { supabase } from '../lib/supabase';
 import ProUpgradeButton from './ui/ProUpgradeButton';
+import { useSession } from '../lib/useSession';
 
 interface Profile {
   id: string;
@@ -13,35 +14,23 @@ interface Profile {
   is_pro: boolean;
 }
 
-const emptyProfile: Profile = {
-  id: '', company_name: '', address: '', phone: '',
-  logo_url: '', stempel_url: '', qris_url: '', is_pro: false,
-};
-
 export default function SettingsPage() {
-  const [profile, setProfile] = useState<Profile>(emptyProfile);
-  const [isPro, setIsPro] = useState(false);
-  const [loading, setLoading] = useState(true);
+  const { profile: sessionProfile, isPro, loading: authLoading, refresh } = useSession();
+  const [profile, setProfile] = useState<Profile | null>(null);
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState('');
+  const initialized = useRef(false);
 
+  // Initialize local form state from session snapshot once
   useEffect(() => {
-    supabase.auth.getSession().then(async ({ data: { session } }) => {
-      if (!session?.user) { setLoading(false); return; }
-      const { data } = await supabase
-        .from('profiles')
-        .select('*')
-        .eq('id', session.user.id)
-        .single();
-      if (data) {
-        setProfile(data as Profile);
-        setIsPro((data as Profile).is_pro);
-      }
-      setLoading(false);
-    });
-  }, []);
+    if (sessionProfile && !initialized.current) {
+      initialized.current = true;
+      setProfile(sessionProfile as Profile);
+    }
+  }, [sessionProfile]);
 
   const save = async () => {
+    if (!profile) return;
     setSaving(true);
     setMsg('');
     const { company_name, address, phone } = profile;
@@ -51,11 +40,13 @@ export default function SettingsPage() {
       .eq('id', profile.id);
     setMsg(error ? `Gagal: ${error.message}` : 'Tersimpan.');
     setSaving(false);
+    if (!error) await refresh();
   };
 
   // Upload file ke storage bucket 'assets' di folder {type}/{user_id}/.
   // RLS policy: (storage.foldername(name))[2] = user_id → path harus {prefix}/{user_id}/file.
   const uploadAsset = async (type: 'logos' | 'stamps' | 'qris', file: File, column: 'logo_url' | 'stempel_url' | 'qris_url') => {
+    if (!profile) return;
     const ext = file.name.split('.').pop() || 'png';
     const path = `${type}/${profile.id}/${type}-${Date.now()}.${ext}`;
     const { error: upErr } = await supabase.storage.from('assets').upload(path, file, { upsert: true });
@@ -63,11 +54,12 @@ export default function SettingsPage() {
     const { data: { publicUrl } } = supabase.storage.from('assets').getPublicUrl(path);
     const { error: updErr } = await supabase.from('profiles').update({ [column]: publicUrl }).eq('id', profile.id);
     if (updErr) { setMsg(`Update gagal: ${updErr.message}`); return; }
-    setProfile(p => ({ ...p, [column]: publicUrl }));
+    setProfile(p => p ? { ...p, [column]: publicUrl } : p);
     setMsg('Gambar tersimpan.');
+    await refresh();
   };
 
-  if (loading) return <p className="text-muted">Memuat...</p>;
+  if (authLoading || !profile) return <p className="text-muted">Memuat...</p>;
 
   const LockedCard = ({ title, desc, img, onUpload }: { title: string; desc: string; img: string | null; onUpload: (f: File) => void }) => (
     <div className="settings-section">

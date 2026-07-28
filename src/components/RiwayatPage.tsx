@@ -1,59 +1,26 @@
 import { useState, useEffect } from 'react';
-import { supabase } from '../lib/supabase';
 import { formatRupiah } from '../lib/utils';
 import ProUpgradeButton from './ui/ProUpgradeButton';
-
-interface LocalInvoice {
-  id: number;
-  invoice_number: string;
-  client_name: string;
-  total_amount: number;
-  status: string;
-  created_at: string;
-}
-
-interface CloudInvoice {
-  id: string;
-  invoice_number: string;
-  client_name: string;
-  total_amount: number;
-  status: string;
-  created_at: string;
-}
+import { useSession } from '../lib/useSession';
+import { listInvoices, type StoredInvoice } from '../lib/invoiceStore';
 
 export default function RiwayatPage() {
-  const [local, setLocal] = useState<LocalInvoice[]>([]);
-  const [cloud, setCloud] = useState<CloudInvoice[]>([]);
-  const [isPro, setIsPro] = useState(false);
+  const [invoices, setInvoices] = useState<StoredInvoice[]>([]);
   const [loading, setLoading] = useState(true);
+  const { isPro, user, loading: authLoading } = useSession();
 
   useEffect(() => {
-    const rawLocal = localStorage.getItem('invoice_app_invoices');
-    if (rawLocal) {
-      try { setLocal(JSON.parse(rawLocal)); } catch { /* corrupt JSON, ignore */ }
-    }
-
-    supabase.auth.getSession().then(async ({ data: { session } }) => {
-      if (!session?.user) { setLoading(false); return; }
-      const { data: prof } = await supabase.from('profiles').select('is_pro').eq('id', session.user.id).single();
-      const pro = prof?.is_pro ?? false;
-      setIsPro(pro);
-      if (pro) {
-        const { data } = await supabase
-          .from('invoices')
-          .select('*')
-          .eq('user_id', session.user.id)
-          .order('created_at', { ascending: false });
-        if (data) setCloud(data as CloudInvoice[]);
-      }
+    if (authLoading) return;
+    listInvoices(isPro, user?.id).then(result => {
+      setInvoices(result);
       setLoading(false);
     });
-  }, []);
+  }, [isPro, user, authLoading]);
 
-  const card = (inv: { invoice_number: string; client_name: string; total_amount: number; status: string; created_at: string }, source: 'Lokal' | 'Cloud') => (
-    <div className="invoice-card" key={`${source}-${inv.invoice_number}`}>
+  const card = (inv: StoredInvoice) => (
+    <div className="invoice-card" key={inv.id}>
       <div className="invoice-card-left">
-        <p className="invoice-card-id">{inv.invoice_number} <span className="badge badge-unpaid" style={{ marginLeft: 6 }}>{source}</span></p>
+        <p className="invoice-card-id">{inv.invoice_number}</p>
         <p className="invoice-card-client">{inv.client_name}</p>
         <p className="invoice-card-date">{new Date(inv.created_at).toLocaleDateString('id-ID')}</p>
       </div>
@@ -64,7 +31,7 @@ export default function RiwayatPage() {
     </div>
   );
 
-  const empty = (local.length === 0 && cloud.length === 0);
+  const empty = invoices.length === 0;
 
   return (
     <>
@@ -94,8 +61,7 @@ export default function RiwayatPage() {
         </div>
       ) : (
         <div className="invoice-list">
-          {cloud.map(inv => card(inv, 'Cloud'))}
-          {local.map(inv => card(inv, 'Lokal'))}
+          {invoices.map(inv => card(inv))}
         </div>
       )}
 
