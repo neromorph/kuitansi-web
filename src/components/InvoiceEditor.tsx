@@ -1,6 +1,6 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, type ReactNode } from 'react';
 import { supabase } from '../lib/supabase';
-import { formatRupiah, generateInvoiceNumber } from '../lib/utils';
+import { formatRupiah } from '../lib/utils';
 import { computeTotals, toDbRow, emptyInvoice } from '../lib/invoice';
 import type { InvoiceData } from '../lib/types';
 import InvoiceForm from './InvoiceForm';
@@ -25,22 +25,31 @@ const IconDownload = () => (
 const IconWhatsApp = () => (
   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
 );
-
+const IconSave = () => (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+);
 const IconEmpty = () => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
 );
+const IconBack = () => (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><polyline points="15 18 9 12 15 6"/></svg>
+);
+
+interface AppSettings {
+  shopName: string; address: string; npwp: string;
+  bankName: string; bankAccount: string; bankHolder: string;
+  logoUrl: string; stampUrl: string; qrisUrl: string;
+}
+
+interface Client { name: string; phone: string; }
+interface InvoiceRecord { id: number; invoice_number: string; client_name: string; total_amount: number; status: string; created_at: string; }
 
 type ViewId = 'form' | 'preview' | 'dashboard' | 'settings';
 
-interface AppState {
-  isPro: boolean;
-  settings: {
-    shopName: string; address: string; npwp: string;
-    bankName: string; bankAccount: string; bankHolder: string;
-    logoUrl: string; stampUrl: string; qrisUrl: string;
-  };
-  clients: { name: string; phone: string }[];
-  invoices: any[];
+function esc(s: string | undefined | null): string {
+  const d = document.createElement('div');
+  d.textContent = s ?? '';
+  return d.innerHTML;
 }
 
 export default function InvoiceEditor() {
@@ -49,6 +58,9 @@ export default function InvoiceEditor() {
   const [isPro, setIsPro] = useState(false);
   const [view, setView] = useState<ViewId>('form');
   const [toast, setToast] = useState('');
+  const [showClientForm, setShowClientForm] = useState(false);
+  const [newClientName, setNewClientName] = useState('');
+  const [newClientPhone, setNewClientPhone] = useState('');
 
   const [data, setData] = useState<InvoiceData>(() => {
     const saved = typeof window !== 'undefined' ? localStorage.getItem('invoice_data') : null;
@@ -56,25 +68,33 @@ export default function InvoiceEditor() {
     return { ...emptyInvoice(), invoiceNumber: generateInvoiceNumber(), issueDate: new Date().toISOString().split('T')[0] };
   });
 
-  const [appState, setAppState] = useState<AppState>(() => {
-    const saved = typeof window !== 'undefined' ? localStorage.getItem('invoice_app_state') : null;
+  const [settings, setSettings] = useState<AppSettings>(() => {
+    const saved = typeof window !== 'undefined' ? localStorage.getItem('invoice_app_settings') : null;
     if (saved) return JSON.parse(saved);
-    return {
-      isPro: false,
-      settings: { shopName: '', address: '', npwp: '', bankName: '', bankAccount: '', bankHolder: '', logoUrl: '', stampUrl: '', qrisUrl: '' },
-      clients: [
-        { name: 'PT Maju Jaya', phone: '6281234567890' },
-        { name: 'Budi Santoso', phone: '6289876543210' },
-        { name: 'Toko Sejahtera', phone: '6281122334455' },
-      ],
-      invoices: [
-        { id: 1, invoice_number: 'INV/2025/01/10/042', client_name: 'PT Maju Jaya', total_amount: 2500000, status: 'PAID', created_at: '2025-01-10T08:00:00Z' },
-        { id: 2, invoice_number: 'INV/2025/01/12/089', client_name: 'Budi Santoso', total_amount: 875000, status: 'UNPAID', created_at: '2025-01-12T10:30:00Z' },
-        { id: 3, invoice_number: 'INV/2025/01/14/103', client_name: 'Toko Sejahtera', total_amount: 4500000, status: 'UNPAID', created_at: '2025-01-14T14:15:00Z' },
-      ],
-    };
+    return { shopName: '', address: '', npwp: '', bankName: '', bankAccount: '', bankHolder: '', logoUrl: '', stampUrl: '', qrisUrl: '' };
   });
 
+  const [clients, setClients] = useState<Client[]>(() => {
+    const saved = typeof window !== 'undefined' ? localStorage.getItem('invoice_app_clients') : null;
+    if (saved) return JSON.parse(saved);
+    return [
+      { name: 'PT Maju Jaya', phone: '6281234567890' },
+      { name: 'Budi Santoso', phone: '6289876543210' },
+      { name: 'Toko Sejahtera', phone: '6281122334455' },
+    ];
+  });
+
+  const [invoices, setInvoices] = useState<InvoiceRecord[]>(() => {
+    const saved = typeof window !== 'undefined' ? localStorage.getItem('invoice_app_invoices') : null;
+    if (saved) return JSON.parse(saved);
+    return [
+      { id: 1, invoice_number: 'INV/2025/01/10/042', client_name: 'PT Maju Jaya', total_amount: 2500000, status: 'PAID', created_at: '2025-01-10T08:00:00Z' },
+      { id: 2, invoice_number: 'INV/2025/01/12/089', client_name: 'Budi Santoso', total_amount: 875000, status: 'UNPAID', created_at: '2025-01-12T10:30:00Z' },
+      { id: 3, invoice_number: 'INV/2025/01/14/103', client_name: 'Toko Sejahtera', total_amount: 4500000, status: 'UNPAID', created_at: '2025-01-14T14:15:00Z' },
+    ];
+  });
+
+  // Auth
   useEffect(() => {
     supabase.auth.getUser().then(({ data: { user } }) => {
       setUser(user);
@@ -83,7 +103,6 @@ export default function InvoiceEditor() {
           if (data) {
             setProfile(data);
             setIsPro(data.is_pro);
-            setAppState(s => ({ ...s, isPro: data.is_pro }));
             setData(d => ({
               ...d,
               senderName: data.company_name || d.senderName,
@@ -95,13 +114,16 @@ export default function InvoiceEditor() {
     });
   }, []);
 
+  // Auto-save
   useEffect(() => {
     const t = setInterval(() => {
       localStorage.setItem('invoice_data', JSON.stringify(data));
-      localStorage.setItem('invoice_app_state', JSON.stringify(appState));
+      localStorage.setItem('invoice_app_settings', JSON.stringify(settings));
+      localStorage.setItem('invoice_app_clients', JSON.stringify(clients));
+      localStorage.setItem('invoice_app_invoices', JSON.stringify(invoices));
     }, 3000);
     return () => clearInterval(t);
-  }, [data, appState]);
+  }, [data, settings, clients, invoices]);
 
   const showToast = useCallback((msg: string) => {
     setToast(msg);
@@ -124,8 +146,11 @@ export default function InvoiceEditor() {
   };
 
   const handleWhatsApp = () => {
+    let phone = (data.clientPhone || '').replace(/\D/g, '');
+    if (!phone) { showToast('Nomor WhatsApp klien kosong'); return; }
+    if (!phone.startsWith('62')) phone = '62' + phone.replace(/^0/, '');
     const text = `Halo ${data.clientName}, berikut ringkasan tagihan Anda:\n\nNo. Invoice: ${data.invoiceNumber}\nTotal: ${formatRupiah(totals.total)}\n\nSilakan cek dokumen PDF yang saya lampirkan. Terima kasih!`;
-    window.open(`https://wa.me/${data.clientPhone}?text=${encodeURIComponent(text)}`, '_blank');
+    window.open(`https://wa.me/${phone}?text=${encodeURIComponent(text)}`, '_blank');
   };
 
   const handleSave = async () => {
@@ -137,7 +162,7 @@ export default function InvoiceEditor() {
     });
     if (error) showToast('Gagal menyimpan: ' + error.message);
     else {
-      const inv = {
+      const inv: InvoiceRecord = {
         id: Date.now(),
         invoice_number: data.invoiceNumber,
         client_name: data.clientName,
@@ -145,18 +170,43 @@ export default function InvoiceEditor() {
         status: 'UNPAID',
         created_at: new Date().toISOString(),
       };
-      setAppState(s => ({ ...s, invoices: [inv, ...s.invoices] }));
+      setInvoices(prev => [inv, ...prev]);
       showToast('Invoice disimpan');
       setView('dashboard');
     }
   };
 
-  const navItems: { id: ViewId; label: string; icon: React.ReactNode }[] = [
+  const navItems: { id: ViewId; label: string; icon: ReactNode }[] = [
     { id: 'form', label: 'Buat Invoice', icon: <IconFile /> },
     { id: 'preview', label: 'Preview', icon: <IconEye /> },
     { id: 'dashboard', label: 'Riwayat', icon: <IconGrid /> },
     { id: 'settings', label: 'Pengaturan', icon: <IconSettings /> },
   ];
+
+  // Settings helpers
+  const saveSettings = () => {
+    localStorage.setItem('invoice_app_settings', JSON.stringify(settings));
+    showToast('Pengaturan disimpan');
+  };
+
+  const addClient = () => {
+    const name = newClientName.trim();
+    if (!name) { showToast('Nama klien wajib diisi'); return; }
+    setClients(prev => [...prev, { name, phone: newClientPhone.trim() }]);
+    setNewClientName('');
+    setNewClientPhone('');
+    setShowClientForm(false);
+    showToast('Klien ditambahkan');
+  };
+
+  const removeClient = (i: number) => {
+    setClients(prev => prev.filter((_, idx) => idx !== i));
+  };
+
+  const removeInvoice = (id: number) => {
+    setInvoices(prev => prev.filter(inv => inv.id !== id));
+    showToast('Invoice dihapus');
+  };
 
   return (
     <>
@@ -184,11 +234,10 @@ export default function InvoiceEditor() {
 
       {/* Main Content */}
       <main className="app-main">
-        {/* VIEW: Form + Preview (desktop side-by-side) */}
-        <section className={`view ${view === 'form' || view === 'preview' ? 'active' : ''}`}>
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-            {/* Left: Form */}
-            <div className={`lg:col-span-7 ${view === 'preview' ? 'hidden lg:block' : ''}`}>
+        {/* VIEW: Form */}
+        <section className={`view ${view === 'form' ? 'active' : ''}`}>
+          <div className="pane-layout">
+            <div>
               {!isPro && (
                 <div className="pro-banner no-print">
                   <h3>Mode Guest</h3>
@@ -198,8 +247,7 @@ export default function InvoiceEditor() {
               )}
 
               <h2 className="section-title">Buat Invoice Baru</h2>
-
-              <InvoiceForm data={data} setData={setData} isPro={isPro} />
+              <InvoiceForm data={data} setData={setData} isPro={isPro} clients={clients} />
 
               <div className="action-bar no-print">
                 <button className="btn btn-primary lg:hidden" onClick={() => setView('preview')}>Lihat Preview</button>
@@ -209,40 +257,41 @@ export default function InvoiceEditor() {
               </div>
             </div>
 
-            {/* Right: Preview (desktop sticky) */}
-            <div className={`hidden lg:block lg:col-span-5 ${view === 'preview' ? 'block' : ''}`}>
-              <div className="sticky top-6">
-                <div className="flex items-center justify-between mb-4">
-                  <h2 className="text-lg font-bold text-slate-800">Preview Invoice</h2>
-                  <div className="flex gap-2">
-                    <button className="btn btn-primary btn-sm" onClick={handleDownload}>
-                      <IconDownload /> PDF
-                    </button>
-                    {data.clientPhone && (
-                      <button className="btn btn-secondary btn-sm" onClick={handleWhatsApp}>
-                        <IconWhatsApp /> WA
-                      </button>
-                    )}
-                    {user && (
-                      <button className="btn btn-ghost btn-sm" onClick={handleSave}>Simpan</button>
-                    )}
-                  </div>
-                </div>
-                <button className="btn btn-ghost btn-sm lg:hidden mb-2" onClick={() => setView('form')}>← Kembali ke Form</button>
-                <div className="bg-white border border-slate-200 rounded-lg shadow-sm overflow-hidden">
-                  <div className="origin-top scale-[0.65]">
-                    <InvoicePreview data={data} isPro={isPro} />
-                  </div>
-                </div>
-              </div>
+            {/* Desktop Preview Pane */}
+            <div className="desktop-preview">
+              <h2 className="section-title">Preview Invoice</h2>
+              <InvoicePreview data={data} isPro={isPro} settings={settings} />
             </div>
+          </div>
+        </section>
+
+        {/* VIEW: Preview */}
+        <section className={`view ${view === 'preview' ? 'active' : ''}`}>
+          <div style={{ maxWidth: 840, margin: '0 auto' }}>
+            <div className="no-print" style={{ display: 'flex', gap: 'var(--space-3)', marginBottom: 'var(--space-4)', flexWrap: 'wrap' }}>
+              <button className="btn btn-primary" onClick={handleDownload}>
+                <IconDownload /> Download PDF
+              </button>
+              <button className="btn btn-secondary" onClick={handleWhatsApp}>
+                <IconWhatsApp /> Kirim WA
+              </button>
+              {user && (
+                <button className="btn btn-ghost" onClick={handleSave}>
+                  <IconSave /> Simpan Invoice
+                </button>
+              )}
+            </div>
+            <button className="btn btn-ghost btn-sm lg:hidden no-print mb-2" onClick={() => setView('form')}>
+              <IconBack /> Kembali ke Form
+            </button>
+            <InvoicePreview data={data} isPro={isPro} settings={settings} />
           </div>
         </section>
 
         {/* VIEW: Dashboard */}
         <section className={`view ${view === 'dashboard' ? 'active' : ''}`}>
           <h2 className="section-title">Riwayat Invoice</h2>
-          {appState.invoices.length === 0 ? (
+          {invoices.length === 0 ? (
             <div className="empty-state">
               <div className="empty-state-icon"><IconEmpty /></div>
               <h3>Belum ada invoice</h3>
@@ -251,7 +300,7 @@ export default function InvoiceEditor() {
             </div>
           ) : (
             <div className="invoice-list">
-              {appState.invoices.map(inv => (
+              {invoices.map(inv => (
                 <div key={inv.id} className="invoice-card">
                   <div className="invoice-card-left">
                     <div className="invoice-card-id">{inv.invoice_number}</div>
@@ -261,6 +310,7 @@ export default function InvoiceEditor() {
                   <div className="invoice-card-right">
                     <div className="invoice-card-amount">{formatRupiah(inv.total_amount)}</div>
                     <span className={`badge ${inv.status === 'PAID' ? 'badge-paid' : 'badge-unpaid'}`}>{inv.status}</span>
+                    <button className="btn btn-ghost btn-sm btn-delete-subtle" onClick={() => removeInvoice(inv.id)}>Hapus</button>
                   </div>
                 </div>
               ))}
@@ -277,34 +327,32 @@ export default function InvoiceEditor() {
               <div className="avatar-upload">Logo</div>
               <div className="field">
                 <label>Nama Toko</label>
-                <input type="text" value={appState.settings.shopName} onChange={e => setAppState(s => ({ ...s, settings: { ...s.settings, shopName: e.target.value } }))} placeholder="Nama toko atau brand" />
+                <input type="text" value={settings.shopName} onChange={e => setSettings(s => ({ ...s, shopName: e.target.value }))} placeholder="Nama toko atau brand" />
               </div>
               <div className="field">
                 <label>Alamat</label>
-                <textarea value={appState.settings.address} onChange={e => setAppState(s => ({ ...s, settings: { ...s.settings, address: e.target.value } }))} rows={2} placeholder="Alamat lengkap" />
+                <textarea value={settings.address} onChange={e => setSettings(s => ({ ...s, address: e.target.value }))} rows={2} placeholder="Alamat lengkap" />
               </div>
               <div className="field">
                 <label>NPWP</label>
-                <input type="text" value={appState.settings.npwp} onChange={e => setAppState(s => ({ ...s, settings: { ...s.settings, npwp: e.target.value } }))} placeholder="09.123.456.7-123.000" />
+                <input type="text" value={settings.npwp} onChange={e => setSettings(s => ({ ...s, npwp: e.target.value }))} placeholder="09.123.456.7-123.000" />
               </div>
-              <button className="btn btn-primary btn-sm" style={{ marginTop: 'var(--space-3)' }} onClick={() => showToast('Pengaturan disimpan')}>Simpan Profil</button>
             </div>
 
             <div className="settings-section">
               <h3>Rekening Bank Default</h3>
               <div className="field">
                 <label>Nama Bank</label>
-                <input type="text" value={appState.settings.bankName} onChange={e => setAppState(s => ({ ...s, settings: { ...s.settings, bankName: e.target.value } }))} placeholder="BCA, Mandiri, dll" />
+                <input type="text" value={settings.bankName} onChange={e => setSettings(s => ({ ...s, bankName: e.target.value }))} placeholder="BCA, Mandiri, dll" />
               </div>
               <div className="field">
                 <label>No. Rekening</label>
-                <input type="text" value={appState.settings.bankAccount} onChange={e => setAppState(s => ({ ...s, settings: { ...s.settings, bankAccount: e.target.value } }))} placeholder="1234567890" />
+                <input type="text" value={settings.bankAccount} onChange={e => setSettings(s => ({ ...s, bankAccount: e.target.value }))} placeholder="1234567890" />
               </div>
               <div className="field">
                 <label>A/N Rekening</label>
-                <input type="text" value={appState.settings.bankHolder} onChange={e => setAppState(s => ({ ...s, settings: { ...s.settings, bankHolder: e.target.value } }))} placeholder="Nama pemilik rekening" />
+                <input type="text" value={settings.bankHolder} onChange={e => setSettings(s => ({ ...s, bankHolder: e.target.value }))} placeholder="Nama pemilik rekening" />
               </div>
-              <button className="btn btn-primary btn-sm" style={{ marginTop: 'var(--space-3)' }} onClick={() => showToast('Pengaturan disimpan')}>Simpan Bank</button>
             </div>
 
             <div className="settings-section">
@@ -312,11 +360,11 @@ export default function InvoiceEditor() {
               <p className="text-muted text-sm" style={{ marginBottom: 'var(--space-3)' }}>Saat ini: <strong>{isPro ? 'Pro' : 'Guest'}</strong></p>
               <div className="field">
                 <label>Upload Stempel</label>
-                <div className="avatar-upload" style={{ borderRadius: 'var(--radius-sm)', width: '100%', height: 80 }}>Stempel / Tanda Tangan</div>
+                <div className="avatar-upload avatar-wide">Stempel / Tanda Tangan</div>
               </div>
               <div className="field">
                 <label>Upload QRIS</label>
-                <div className="avatar-upload" style={{ borderRadius: 'var(--radius-sm)', width: '100%', height: 80 }}>QRIS Code</div>
+                <div className="avatar-upload avatar-wide">QRIS Code</div>
               </div>
               <button className="btn btn-secondary btn-sm" style={{ marginTop: 'var(--space-2)' }} onClick={() => showToast('Upgrade segera hadir')}>Upgrade ke Pro</button>
             </div>
@@ -324,22 +372,37 @@ export default function InvoiceEditor() {
             <div className="settings-section">
               <h3>Daftar Klien</h3>
               <div className="client-list-stack">
-                {appState.clients.map((c, i) => (
+                {clients.map((c, i) => (
                   <div key={i} className="card-flat" style={{ padding: 'var(--space-3)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                     <div>
                       <div style={{ fontWeight: 600, fontSize: 'var(--text-sm)' }}>{c.name}</div>
                       <div style={{ fontSize: 'var(--text-xs)', color: 'var(--muted)' }}>{c.phone}</div>
                     </div>
-                    <button className="btn btn-ghost btn-sm" onClick={() => setAppState(s => ({ ...s, clients: s.clients.filter((_, idx) => idx !== i) }))}>Hapus</button>
+                    <button className="btn btn-ghost btn-sm" onClick={() => removeClient(i)}>Hapus</button>
                   </div>
                 ))}
               </div>
-              <button className="btn btn-ghost btn-sm" style={{ marginTop: 'var(--space-3)' }} onClick={() => {
-                const name = prompt('Nama klien:');
-                if (!name) return;
-                const phone = prompt('No. WhatsApp:');
-                setAppState(s => ({ ...s, clients: [...s.clients, { name, phone: phone || '' }] }));
-              }}>+ Tambah Klien</button>
+              {showClientForm && (
+                <div className="client-add-form">
+                  <div className="field">
+                    <label>Nama Klien</label>
+                    <input type="text" value={newClientName} onChange={e => setNewClientName(e.target.value)} placeholder="Nama klien atau perusahaan" />
+                  </div>
+                  <div className="field">
+                    <label>No. WhatsApp</label>
+                    <input type="tel" value={newClientPhone} onChange={e => setNewClientPhone(e.target.value)} placeholder="6281234567890" />
+                  </div>
+                  <div className="client-add-actions">
+                    <button className="btn btn-primary btn-sm" onClick={addClient}>Simpan</button>
+                    <button className="btn btn-ghost btn-sm" onClick={() => setShowClientForm(false)}>Batal</button>
+                  </div>
+                </div>
+              )}
+              <button className="btn btn-ghost btn-sm" style={{ marginTop: 'var(--space-3)' }} onClick={() => setShowClientForm(true)}>+ Tambah Klien</button>
+            </div>
+
+            <div className="settings-section settings-save-all">
+              <button className="btn btn-primary" style={{ width: '100%' }} onClick={saveSettings}>Simpan Semua Pengaturan</button>
             </div>
           </div>
         </section>
@@ -363,4 +426,13 @@ export default function InvoiceEditor() {
       <div className={`toast ${toast ? 'show' : ''}`}>{toast}</div>
     </>
   );
+}
+
+function generateInvoiceNumber(): string {
+  const now = new Date();
+  const yy = now.getFullYear();
+  const mm = String(now.getMonth() + 1).padStart(2, '0');
+  const dd = String(now.getDate()).padStart(2, '0');
+  const r = String(Math.floor(100 + Math.random() * 900));
+  return `INV/${yy}/${mm}/${dd}/${r}`;
 }

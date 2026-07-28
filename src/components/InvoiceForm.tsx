@@ -2,13 +2,16 @@ import { computeTotals } from '../lib/invoice';
 import { formatRupiah } from '../lib/utils';
 import type { InvoiceData, InvoiceItem } from '../lib/types';
 
+interface Client { name: string; phone: string; }
+
 interface Props {
   data: InvoiceData;
   setData: React.Dispatch<React.SetStateAction<InvoiceData>>;
   isPro: boolean;
+  clients: Client[];
 }
 
-export default function InvoiceForm({ data, setData, isPro }: Props) {
+export default function InvoiceForm({ data, setData, isPro, clients }: Props) {
   const updateItem = (index: number, field: keyof InvoiceItem, value: any) => {
     const newItems = [...data.items];
     newItems[index] = { ...newItems[index], [field]: value };
@@ -27,10 +30,17 @@ export default function InvoiceForm({ data, setData, isPro }: Props) {
       items: d.items.filter((_, i) => i !== index),
     }));
 
-  // ponytail: computeTotals tiap render. O(items) murah untuk invoice MSME (<= ~50 baris).
+  const onClientChange = (name: string) => {
+    const match = clients.find(c => c.name === name);
+    setData(d => ({
+      ...d,
+      clientName: name,
+      clientPhone: match ? match.phone : d.clientPhone,
+    }));
+  };
+
   const totals = computeTotals(data);
 
-  // ponytail: template ampel saja. CSS vars reusable.
   return (
     <div className="card space-y-5">
       {/* ── No. Invoice & PO ── */}
@@ -40,9 +50,8 @@ export default function InvoiceForm({ data, setData, isPro }: Props) {
           <input
             type="text"
             value={data.invoiceNumber}
-            onChange={(e) =>
-              setData((d) => ({ ...d, invoiceNumber: e.target.value }))
-            }
+            onChange={(e) => setData((d) => ({ ...d, invoiceNumber: e.target.value }))}
+            placeholder="INV/2025/01/15/001"
           />
         </div>
         <div className="field">
@@ -50,23 +59,16 @@ export default function InvoiceForm({ data, setData, isPro }: Props) {
           <input
             type="text"
             value={data.poNumber}
-            onChange={(e) =>
-              setData((d) => ({ ...d, poNumber: e.target.value }))
-            }
+            onChange={(e) => setData((d) => ({ ...d, poNumber: e.target.value }))}
+            placeholder="PO-12345"
           />
         </div>
-      </div>
-
-      {/* ── Tgl Terbit & Jatuh Tempo ── */}
-      <div className="field-row cols-2">
         <div className="field">
           <label>Tgl Terbit</label>
           <input
             type="date"
             value={data.issueDate}
-            onChange={(e) =>
-              setData((d) => ({ ...d, issueDate: e.target.value }))
-            }
+            onChange={(e) => setData((d) => ({ ...d, issueDate: e.target.value }))}
           />
         </div>
         <div className="field">
@@ -74,9 +76,7 @@ export default function InvoiceForm({ data, setData, isPro }: Props) {
           <input
             type="date"
             value={data.dueDate}
-            onChange={(e) =>
-              setData((d) => ({ ...d, dueDate: e.target.value }))
-            }
+            onChange={(e) => setData((d) => ({ ...d, dueDate: e.target.value }))}
           />
         </div>
       </div>
@@ -89,20 +89,23 @@ export default function InvoiceForm({ data, setData, isPro }: Props) {
           <input
             type="text"
             value={data.clientName}
-            onChange={(e) =>
-              setData((d) => ({ ...d, clientName: e.target.value }))
-            }
+            onChange={(e) => onClientChange(e.target.value)}
             placeholder="Nama klien atau perusahaan"
+            list="clientDatalist"
+            autoComplete="off"
           />
+          <datalist id="clientDatalist">
+            {clients.map((c, i) => (
+              <option key={i} value={c.name} />
+            ))}
+          </datalist>
         </div>
         <div className="field" style={{ gridColumn: '1 / -1' }}>
           <label>No. WhatsApp</label>
           <input
             type="tel"
             value={data.clientPhone}
-            onChange={(e) =>
-              setData((d) => ({ ...d, clientPhone: e.target.value }))
-            }
+            onChange={(e) => setData((d) => ({ ...d, clientPhone: e.target.value }))}
             placeholder="6281234567890"
           />
         </div>
@@ -110,20 +113,13 @@ export default function InvoiceForm({ data, setData, isPro }: Props) {
 
       {/* ── Detail Toko / Pengirim ── */}
       <h3 className="section-subtitle">Detail Toko / Pengirim</h3>
-      {!isPro && (
-        <p className="text-sm text-muted" style={{ marginBottom: 'var(--space-2)' }}>
-          Login & Upgrade Pro untuk auto-fill data toko.
-        </p>
-      )}
       <div className="field">
         <label>Nama Toko</label>
         <input
           type="text"
           placeholder="Nama toko atau brand Anda"
           value={data.senderName}
-          onChange={(e) =>
-            setData((d) => ({ ...d, senderName: e.target.value }))
-          }
+          onChange={(e) => setData((d) => ({ ...d, senderName: e.target.value }))}
         />
       </div>
       <div className="field">
@@ -132,9 +128,7 @@ export default function InvoiceForm({ data, setData, isPro }: Props) {
           placeholder="Alamat lengkap toko"
           rows={2}
           value={data.senderAddress}
-          onChange={(e) =>
-            setData((d) => ({ ...d, senderAddress: e.target.value }))
-          }
+          onChange={(e) => setData((d) => ({ ...d, senderAddress: e.target.value }))}
         />
       </div>
       <div className="field-row cols-2">
@@ -144,9 +138,7 @@ export default function InvoiceForm({ data, setData, isPro }: Props) {
             type="text"
             placeholder="09.123.456.7-123.000"
             value={data.senderNpwp}
-            onChange={(e) =>
-              setData((d) => ({ ...d, senderNpwp: e.target.value }))
-            }
+            onChange={(e) => setData((d) => ({ ...d, senderNpwp: e.target.value }))}
           />
         </div>
       </div>
@@ -185,6 +177,7 @@ export default function InvoiceForm({ data, setData, isPro }: Props) {
               className="btn btn-ghost btn-sm btn-icon"
               onClick={() => removeItem(i)}
               aria-label="Hapus item"
+              disabled={data.items.length <= 1}
               style={{ opacity: data.items.length <= 1 ? 0.3 : 1 }}
             >
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--danger)" strokeWidth="2" strokeLinecap="round">
@@ -229,9 +222,7 @@ export default function InvoiceForm({ data, setData, isPro }: Props) {
             value={data.ppn}
             min="0"
             max="100"
-            onChange={(e) =>
-              setData((d) => ({ ...d, ppn: Number(e.target.value) }))
-            }
+            onChange={(e) => setData((d) => ({ ...d, ppn: Number(e.target.value) }))}
           />
         </div>
         <div className="field">
@@ -240,9 +231,7 @@ export default function InvoiceForm({ data, setData, isPro }: Props) {
             type="number"
             value={data.discount}
             min="0"
-            onChange={(e) =>
-              setData((d) => ({ ...d, discount: Number(e.target.value) }))
-            }
+            onChange={(e) => setData((d) => ({ ...d, discount: Number(e.target.value) }))}
           />
         </div>
         <div className="field">
@@ -251,9 +240,7 @@ export default function InvoiceForm({ data, setData, isPro }: Props) {
             type="number"
             value={data.shipping}
             min="0"
-            onChange={(e) =>
-              setData((d) => ({ ...d, shipping: Number(e.target.value) }))
-            }
+            onChange={(e) => setData((d) => ({ ...d, shipping: Number(e.target.value) }))}
           />
         </div>
       </div>
@@ -267,9 +254,7 @@ export default function InvoiceForm({ data, setData, isPro }: Props) {
             type="text"
             placeholder="BCA, Mandiri, BNI, dll"
             value={data.bankName}
-            onChange={(e) =>
-              setData((d) => ({ ...d, bankName: e.target.value }))
-            }
+            onChange={(e) => setData((d) => ({ ...d, bankName: e.target.value }))}
           />
         </div>
         <div className="field">
@@ -278,9 +263,7 @@ export default function InvoiceForm({ data, setData, isPro }: Props) {
             type="text"
             placeholder="1234567890"
             value={data.bankAccount}
-            onChange={(e) =>
-              setData((d) => ({ ...d, bankAccount: e.target.value }))
-            }
+            onChange={(e) => setData((d) => ({ ...d, bankAccount: e.target.value }))}
           />
         </div>
         <div className="field" style={{ gridColumn: '1 / -1' }}>
@@ -289,9 +272,7 @@ export default function InvoiceForm({ data, setData, isPro }: Props) {
             type="text"
             placeholder="Nama pemilik rekening"
             value={data.bankHolder}
-            onChange={(e) =>
-              setData((d) => ({ ...d, bankHolder: e.target.value }))
-            }
+            onChange={(e) => setData((d) => ({ ...d, bankHolder: e.target.value }))}
           />
         </div>
       </div>
@@ -303,9 +284,7 @@ export default function InvoiceForm({ data, setData, isPro }: Props) {
           rows={2}
           placeholder="Contoh: Pembayaran maks 7 hari setelah invoice terbit."
           value={data.notes}
-          onChange={(e) =>
-            setData((d) => ({ ...d, notes: e.target.value }))
-          }
+          onChange={(e) => setData((d) => ({ ...d, notes: e.target.value }))}
         />
       </div>
     </div>
