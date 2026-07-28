@@ -1,0 +1,192 @@
+{
+  "runId": "5d2edfdb",
+  "agent": "oracle",
+  "task": "You are a delegated subagent running from a fork of the parent session. Treat the inherited conversation as reference-only context, not a live thread to continue. Do not continue or answer prior messages as if they are waiting for a reply. Your sole job is to execute the task below and return a focused result for that task using your tools.\n\nTask:\nYou are a Senior Code Reviewer. Review the completed work against its plan and identify issues before they cascade.\n\n## What Was Implemented\n\nExtracted `src/lib/invoice.ts` — a deep module holding the Invoice math (`computeTotals`), the write-side JSONB adapter (`toDbRow`), and the default-state factory (`emptyInvoice`). Then wired `InvoiceEditor.tsx` to consume all three, replacing inline math, the inline useState initializer, and the inline handleSave insert payload.\n\n## Requirements / Plan\n\nThe spec: `docs/superpowers/specs/2026-07-27-invoice-domain-module-design.md`\nThe plan: `docs/superpowers/plans/2026-07-27-invoice-domain-module.md`\n\nKey constraints:\n- ADR-0004 (semi-JSONB) in force. No schema change. `data` payload field names are: `items`, `ppn`, `discount`, `shipping`, `bank_name`, `bank_account`, `bank_holder`, `notes`, `sender_name`, `sender_address`, `sender_npwp`, `client_phone`, `po_number`.\n- Domain language: Invoice (not Kuitansi/Receipt).\n- No new dependencies. No test runner (bare `node:assert` self-check via `npx tsx`).\n- No `fromDbRow`. No type relocation (types stay in `types.ts`).\n- Math: `subtotal + ppnAmount - discount + shipping`, where `ppnAmount = subtotal * (ppn / 100)`.\n\n## Git Range\n\n**Base:** 29d767a0 (docs commit before any implementation)\n**Head:** 85d046e9 (last commit)\n\n## Diff Under Review\n\nRead the diff file: `.superpowers/sdd/2026-07-27-invoice-domain-module/review-29d767a0..85d046e9.diff`\n\nIt contains the commit list, stat summary, and full diff with context.\n\n## Read-Only Review\n\nDo not mutate the working tree. Use `git show`, `git diff`, `git log` to inspect history. Do not move HEAD.\n\n## What to Check\n\nPlan alignment, code quality, architecture, testing (assert self-check), production readiness (no schema change, backward compatible).\n\n## Calibration\n\nAcknowledge strengths. Categorize issues by severity. If you find plan deviations, flag them specifically.\n\n## Output Format\n\n### Strengths\n\n### Issues\n#### Critical (Must Fix)\n#### Important (Should Fix)\n#### Minor (Nice to Have)\n\n### Recommendations\n\n### Assessment\n**Ready to merge?** Yes | No | With fixes\n**Reasoning:** 1-2 sentences.",
+  "exitCode": 1,
+  "usage": {
+    "input": 43663,
+    "output": 6213,
+    "cacheRead": 151168,
+    "cacheWrite": 0,
+    "cost": 0,
+    "turns": 7
+  },
+  "model": "9router/clinepass/cline-pass/deepseek-v4-pro:high",
+  "attemptedModels": [
+    "9router/kg/kagiro/qwen3.8max:high",
+    "9router/clinepass/cline-pass/deepseek-v4-pro:high"
+  ],
+  "modelAttempts": [
+    {
+      "model": "9router/kg/kagiro/qwen3.8max:high",
+      "success": false,
+      "exitCode": 1,
+      "error": "403: {\"message\":\"[openai-compatible-chat-13507dd7-061c-440b-bfeb-31455b387fb0/kagiro/qwen3.8max] [403]: {\\\"error\\\":{\\\"message\\\":\\\"Token quota exhausted for this API key.\\\",\\\"type\\\":\\\"permission_error\\\",\\\"code (reset after 2m)\"}",
+      "usage": {
+        "input": 0,
+        "output": 0,
+        "cacheRead": 0,
+        "cacheWrite": 0,
+        "cost": 0,
+        "turns": 1
+      }
+    },
+    {
+      "model": "9router/clinepass/cline-pass/deepseek-v4-pro:high",
+      "success": false,
+      "exitCode": 1,
+      "error": "Subagent completed without making edits for an implementation task.\nIt appears to have returned planning or scratchpad output instead of applying changes.",
+      "usage": {
+        "input": 43663,
+        "output": 6213,
+        "cacheRead": 151168,
+        "cacheWrite": 0,
+        "cost": 0,
+        "turns": 6
+      }
+    }
+  ],
+  "durationMs": 141002,
+  "toolCount": 5,
+  "error": "Subagent completed without making edits for an implementation task.\nIt appears to have returned planning or scratchpad output instead of applying changes.",
+  "launchContractDigest": "34ad8483537e54bee15dbd2f490bc65bf06ad76d18d553a90ff878269843d945",
+  "acceptance": {
+    "status": "checked",
+    "evidenceStatus": "checked",
+    "explicit": false,
+    "effectiveAcceptance": {
+      "level": "checked",
+      "explicit": false,
+      "inferredReason": [
+        "write-capable worker/task"
+      ],
+      "criteria": [
+        {
+          "id": "criterion-1",
+          "must": "Implement the requested change without widening scope",
+          "evidence": [
+            "changed-files",
+            "tests-added",
+            "commands-run",
+            "residual-risks",
+            "no-staged-files"
+          ],
+          "severity": "required"
+        }
+      ],
+      "evidence": [
+        "changed-files",
+        "tests-added",
+        "commands-run",
+        "residual-risks",
+        "no-staged-files"
+      ],
+      "verify": [],
+      "stopRules": []
+    },
+    "inferredReason": [
+      "write-capable worker/task"
+    ],
+    "criteria": [
+      {
+        "id": "criterion-1",
+        "must": "Implement the requested change without widening scope",
+        "evidence": [
+          "changed-files",
+          "tests-added",
+          "commands-run",
+          "residual-risks",
+          "no-staged-files"
+        ],
+        "severity": "required"
+      }
+    ],
+    "runtimeChecks": [
+      {
+        "id": "criterion:criterion-1",
+        "status": "passed",
+        "message": "Required criterion 'criterion-1' satisfied."
+      },
+      {
+        "id": "evidence:changed-files",
+        "status": "passed",
+        "message": "changed-files evidence present."
+      },
+      {
+        "id": "evidence:tests-added",
+        "status": "passed",
+        "message": "tests-added evidence present."
+      },
+      {
+        "id": "evidence:commands-run",
+        "status": "passed",
+        "message": "commands-run evidence present."
+      },
+      {
+        "id": "evidence:residual-risks",
+        "status": "passed",
+        "message": "residual-risks evidence present."
+      },
+      {
+        "id": "evidence:no-staged-files",
+        "status": "passed",
+        "message": "no-staged-files evidence present."
+      },
+      {
+        "id": "no-staged-files",
+        "status": "passed",
+        "message": "No staged files detected."
+      }
+    ],
+    "verifyRuns": [],
+    "childReport": {
+      "criteriaSatisfied": [
+        {
+          "id": "criterion-1",
+          "status": "satisfied",
+          "evidence": "Diff touches only invoice.ts, invoice.test.ts, InvoiceEditor.tsx — exactly the scope in the plan. No fromDbRow, no type relocation, no schema change, no new dependencies."
+        }
+      ],
+      "changedFiles": [
+        "src/lib/invoice.ts",
+        "src/lib/invoice.test.ts",
+        "src/components/InvoiceEditor.tsx"
+      ],
+      "testsAddedOrUpdated": [
+        "src/lib/invoice.test.ts"
+      ],
+      "commandsRun": [
+        {
+          "command": "npx tsx src/lib/invoice.test.ts",
+          "result": "passed",
+          "summary": "invoice.ts checks passed"
+        }
+      ],
+      "validationOutput": [
+        "computeTotals sample math: subtotal=250000, ppnAmount=27500, total=272500 — matches spec",
+        "toDbRow data blob: 14 fields, all ADR-0004 keys present",
+        "emptyInvoice: 1 item, ppn=11, discount=0, invoiceNumber matches /INV\\/\\d{4}\\/\\d{2}\\/\\d{2}\\/\\d{3}/",
+        "handleSave: ...toDbRow(data, totals) after user_id/status — spread cannot override",
+        "handleWhatsApp: totals.total reference correct (brief had a dangling total, implementer fixed)"
+      ],
+      "residualRisks": [
+        "JS float arithmetic on money — known ceiling, spec-accepted. Integer inputs only in current usage.",
+        "No dev smoke in browser — InvoicePreview render path not visually verified. Build passes (npx tsc --noEmit clean on changed files, npm run build OK per subagent report)."
+      ],
+      "noStagedFiles": true,
+      "diffSummary": "+145/-47. invoice.ts (+90), invoice.test.ts (+54), InvoiceEditor.tsx (+9/-47). 4 commits: computeTotals, toDbRow, emptyInvoice, wiring.",
+      "reviewFindings": [],
+      "manualNotes": "Ready to merge. One pre-existing dead import (InvoiceItem in InvoiceEditor.tsx:6) — minor cleanup opportunity, not a blocker."
+    }
+  },
+  "effects": {
+    "fileMutation": {
+      "status": "missing",
+      "expected": true,
+      "attempted": false,
+      "message": "Subagent completed without making edits for an implementation task."
+    }
+  },
+  "transcriptPath": "/Users/mufid/personal-projects/invoice-generator/.pi-subagents/artifacts/5d2edfdb_oracle_0_transcript.jsonl",
+  "timestamp": 1785156593751
+}
