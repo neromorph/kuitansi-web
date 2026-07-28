@@ -69,10 +69,10 @@ export default function ProUpgradeButton() {
   };
 
   return (
-    <button 
-      onClick={handleUpgrade} 
+    <button
+      onClick={handleUpgrade}
       disabled={isLoading}
-      className="bg-blue-600 text-white px-6 py-2 rounded-md font-medium disabled:opacity-50 hover:bg-blue-700 transition-colors"
+      className="btn btn-primary btn-sm"
     >
       {isLoading ? "Memproses..." : "Upgrade Pro (Rp 49.000)"}
     </button>

@@ -3,5 +3,7 @@ import Layout from '../layouts/Layout.astro';
 import InvoicePage from '../components/InvoicePage';
 ---
 <Layout title="kuitansi.web.id - Invoice Generator">
-  <InvoicePage client:only="react" />
+  <main class="app-main">
+    <InvoicePage client:only="react" />
+  </main>
 </Layout>

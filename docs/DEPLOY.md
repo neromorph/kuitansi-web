@@ -5,7 +5,7 @@ Steps to deploy BikinKuitansi to production.
 ## Prerequisites
 
 - Supabase project (ref: `xkhdoxpfjbuiskmspjbx`).
-- Midtrans account (sandbox + production keys).
+- Midtrans account (your credentials in `.env.example`).
 - Cloudflare Pages or static host for Astro output.
 
 ## 1. Link Supabase project
@@ -27,9 +27,16 @@ Midtrans secrets.
 
 ```bash
 supabase secrets set \
-  MIDTRANS_SERVER_KEY=SB-Mid-server-xxxx \
-  MIDTRANS_IS_PRODUCTION=false
+  MIDTRANS_SERVER_KEY=Mid-server-xxxx \
+  MIDTRANS_IS_PRODUCTION=false \
+  MIDTRANS_SNAP_CLIENT_ID=xxx-MID-SNAP \
+  MIDTRANS_SNAP_CLIENT_SECRET=xxx \
+  MIDTRANS_SNAP_PARTNER_ID=MID \
+  MIDTRANS_SNAP_CHANNEL_ID=12345 \
+  MIDTRANS_SNAP_MIDTRANS_PUBLIC_KEY="-----BEGIN PUBLIC KEY-----\n..."
 ```
+
+See `.env.example` for required values.
 
 Use the sandbox key while testing. Switch to the production key
 and set `MIDTRANS_IS_PRODUCTION=true` before launch.
@@ -51,10 +58,12 @@ Configuration → Redirect URLs`:
 
 The site URL should be `https://kuitansi.web.id`.
 
-## 5. Set Midtrans webhook URL
+## 5. Set Midtrans webhook URLs
 
-Set the notification URL at `Midtrans Dashboard → Settings →
-Configuration → Notification URL`:
+### 5a. Old Snap notification
+
+Set at `Midtrans Dashboard → Settings → Configuration →
+Payment Notification URL`:
 
 ```
 https://kuitansi.web.id/functions/v1/midtrans-webhook
@@ -63,10 +72,33 @@ https://kuitansi.web.id/functions/v1/midtrans-webhook
 The webhook verifies the SHA-512 signature and sets
 `profiles.is_pro = true` on `capture` or `settlement`.
 
-## 6. Set client environment variables
+### 5b. BI SNAP notification
 
-Set these in the static host (for example Cloudflare Pages
-Environment variables):
+Set at `Midtrans Dashboard → Settings → Payments →
+BI Snap Notification URL`:
+
+```
+https://kuitansi.web.id
+```
+
+Midtrans auto-appends paths:
+- `/v1.0/debit/notify` (direct debit)
+- `/v1.0/qr/qr-mpm-notify` (QRIS)
+
+After saving, Midtrans generates its public key. Copy it and
+store as `MIDTRANS_SNAP_MIDTRANS_PUBLIC_KEY` in secrets.
+
+## 6. Whitelist Midtrans IPs
+
+Make sure your server/network allows these IPs:
+
+**Sandbox:** `3.1.141.98/32`, `52.76.190.190/32`, `13.251.192.204/32`
+
+**Production:** `13.228.166.126/32`, `52.220.80.5/32`, `3.1.123.95/32`
+
+## 7. Set client environment variables
+
+Set these in Cloudflare Pages → Environment variables:
 
 - `PUBLIC_SUPABASE_URL`
 - `PUBLIC_SUPABASE_ANON_KEY`
@@ -75,13 +107,13 @@ Environment variables):
 
 The Astro client reads these via `import.meta.env`.
 
-## 7. Build and deploy
+## 8. Build and deploy
 
 ```bash
 npm run build
 ```
 
-Output lives in `dist/`. Upload to the static host.
+Output lives in `dist/`. Deploy to Cloudflare Pages.
 
 ## Post-deploy smoke test
 

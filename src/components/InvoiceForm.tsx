@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { computeTotals } from '../lib/invoice';
 import { formatRupiah } from '../lib/utils';
 import type { InvoiceData, InvoiceItem } from '../lib/types';
@@ -9,9 +10,10 @@ interface Props {
   setData: React.Dispatch<React.SetStateAction<InvoiceData>>;
   isPro: boolean;
   clients: Client[];
+  setClients: React.Dispatch<React.SetStateAction<Client[]>>;
 }
 
-export default function InvoiceForm({ data, setData, isPro, clients }: Props) {
+export default function InvoiceForm({ data, setData, isPro, clients, setClients }: Props) {
   const updateItem = (index: number, field: keyof InvoiceItem, value: any) => {
     const newItems = [...data.items];
     newItems[index] = { ...newItems[index], [field]: value };
@@ -39,10 +41,26 @@ export default function InvoiceForm({ data, setData, isPro, clients }: Props) {
     }));
   };
 
+  const onIssueDateChange = (date: string) => {
+    setData(d => {
+      const next = { ...d, issueDate: date };
+      if (date && !d.dueDate) {
+        const nd = new Date(date);
+        nd.setDate(nd.getDate() + 7);
+        next.dueDate = nd.toISOString().split('T')[0];
+      }
+      return next;
+    });
+  };
+
+  useEffect(() => {
+    localStorage.setItem('invoice_app_clients', JSON.stringify(clients));
+  }, [clients]);
+
   const totals = computeTotals(data);
 
   return (
-    <div className="card space-y-5">
+    <div className="card">
       {/* ── No. Invoice & PO ── */}
       <div className="field-row cols-2">
         <div className="field">
@@ -68,7 +86,7 @@ export default function InvoiceForm({ data, setData, isPro, clients }: Props) {
           <input
             type="date"
             value={data.issueDate}
-            onChange={(e) => setData((d) => ({ ...d, issueDate: e.target.value }))}
+            onChange={(e) => onIssueDateChange(e.target.value)}
           />
         </div>
         <div className="field">
@@ -147,46 +165,52 @@ export default function InvoiceForm({ data, setData, isPro, clients }: Props) {
       <h3 className="section-subtitle">Barang / Jasa</h3>
 
       <div id="itemsContainer">
-        {data.items.map((item, i) => (
-          <div className="item-row" key={i}>
-            <div className="field">
-              <input
-                type="text"
-                placeholder="Deskripsi barang / jasa"
-                value={item.description}
-                onChange={(e) => updateItem(i, 'description', e.target.value)}
-              />
+        {data.items.map((item, i) => {
+          const itemTotal = item.price * item.quantity;
+          return (
+            <div className="item-row" key={i}>
+              <div className="field">
+                <input
+                  type="text"
+                  placeholder="Deskripsi"
+                  value={item.description}
+                  onChange={(e) => updateItem(i, 'description', e.target.value)}
+                />
+              </div>
+              <div className="field">
+                <input
+                  type="number"
+                  placeholder="Harga"
+                  value={item.price || ''}
+                  onChange={(e) => updateItem(i, 'price', Number(e.target.value))}
+                />
+              </div>
+              <div className="field">
+                <input
+                  type="number"
+                  placeholder="Qty"
+                  value={item.quantity}
+                  onChange={(e) => updateItem(i, 'quantity', Number(e.target.value))}
+                />
+              </div>
+              <div className="item-total-row">
+                <span className="item-total-label">Total Rp {new Intl.NumberFormat('id-ID').format(itemTotal)}</span>
+                <button
+                  className="btn btn-ghost btn-sm btn-icon"
+                  onClick={() => removeItem(i)}
+                  aria-label="Hapus item"
+                  disabled={data.items.length <= 1}
+                  style={{ opacity: data.items.length <= 1 ? 0.3 : 1 }}
+                >
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--danger)" strokeWidth="2" strokeLinecap="round">
+                    <polyline points="3 6 5 6 21 6"/>
+                    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+                  </svg>
+                </button>
+              </div>
             </div>
-            <div className="field">
-              <input
-                type="number"
-                placeholder="Harga"
-                value={item.price || ''}
-                onChange={(e) => updateItem(i, 'price', Number(e.target.value))}
-              />
-            </div>
-            <div className="field">
-              <input
-                type="number"
-                placeholder="Qty"
-                value={item.quantity}
-                onChange={(e) => updateItem(i, 'quantity', Number(e.target.value))}
-              />
-            </div>
-            <button
-              className="btn btn-ghost btn-sm btn-icon"
-              onClick={() => removeItem(i)}
-              aria-label="Hapus item"
-              disabled={data.items.length <= 1}
-              style={{ opacity: data.items.length <= 1 ? 0.3 : 1 }}
-            >
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--danger)" strokeWidth="2" strokeLinecap="round">
-                <polyline points="3 6 5 6 21 6"/>
-                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
-              </svg>
-            </button>
-          </div>
-        ))}
+          );
+        })}
       </div>
 
       <button className="btn btn-ghost btn-sm" onClick={addItem}>
@@ -196,24 +220,8 @@ export default function InvoiceForm({ data, setData, isPro, clients }: Props) {
         Tambah Item
       </button>
 
-      {/* ── Ringkasan Tagihan (instant) ── */}
-      <h3 className="section-subtitle">Ringkasan Tagihan</h3>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
-        <div className="preview-total-line"><span>Subtotal</span><span>{formatRupiah(totals.subtotal)}</span></div>
-        {data.ppn > 0 && (
-          <div className="preview-total-line"><span>PPN ({data.ppn}%)</span><span>{formatRupiah(totals.ppnAmount)}</span></div>
-        )}
-        {data.discount > 0 && (
-          <div className="preview-total-line" style={{ color: 'var(--danger)' }}><span>Diskon</span><span>-{formatRupiah(data.discount)}</span></div>
-        )}
-        {data.shipping > 0 && (
-          <div className="preview-total-line"><span>Ongkir</span><span>{formatRupiah(data.shipping)}</span></div>
-        )}
-        <div className="preview-total-line grand" style={{ width: '100%' }}><span>Total</span><span>{formatRupiah(totals.total)}</span></div>
-      </div>
-
       {/* ── Kalkulasi & Biaya ── */}
-      <h3 className="section-subtitle">Kalkulasi & Biaya</h3>
+      <h3 className="section-subtitle">Kalkulasi &amp; Biaya</h3>
       <div className="field-row cols-3">
         <div className="field">
           <label>PPN (%)</label>
@@ -278,7 +286,7 @@ export default function InvoiceForm({ data, setData, isPro, clients }: Props) {
       </div>
 
       {/* ── Catatan & Syarat ── */}
-      <h3 className="section-subtitle">Catatan & Syarat</h3>
+      <h3 className="section-subtitle">Catatan &amp; Syarat</h3>
       <div className="field">
         <textarea
           rows={2}

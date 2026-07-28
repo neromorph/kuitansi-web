@@ -2,8 +2,8 @@
 import Layout from '../layouts/Layout.astro';
 ---
 <Layout title="Masuk / Daftar - kuitansi.web.id" showNavbar={false}>
-  <div id="toast-container"></div>
-  <main class="min-h-[85dvh] flex items-center justify-center p-4" style="background: var(--surface-warm);">
+  <div id="toast-container" style="position:fixed;top:var(--space-4);left:50%;transform:translateX(-50%);z-index:2000;pointer-events:none;"></div>
+  <div class="login-shell">
     <div class="login-card">
 
       <div class="login-header">
@@ -64,10 +64,18 @@ import Layout from '../layouts/Layout.astro';
       </div>
 
     </div>
-  </main>
+  </div>
 </Layout>
 
 <style>
+  .login-shell {
+    min-height: 100dvh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: var(--space-4);
+    background: var(--surface-warm);
+  }
   .login-card {
     width: 100%;
     max-width: 420px;

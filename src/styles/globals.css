@@ -193,14 +193,35 @@ img { max-width: 100%; display: block; }
 /* ─── Item Rows ────────────────────────────────────────────────── */
 .item-row { display: grid; grid-template-columns: 1fr 90px 70px auto; gap: var(--space-2); align-items: end; margin-bottom: var(--space-2); }
 .item-row > * { min-width: 0; }
+.item-row .field { margin: 0; }
+.item-total-row { display: flex; align-items: center; gap: var(--space-2); }
+@media (min-width: 640px) {
+  .item-total-label { display: none; }
+}
 @media (max-width: 639px) {
-  .item-row { grid-template-columns: 1fr 80px 44px; }
+  .item-row {
+    grid-template-columns: repeat(12, 1fr);
+    gap: var(--space-2);
+    background: var(--surface-warm);
+    border-radius: var(--radius-md);
+    padding: var(--space-3);
+    margin-bottom: var(--space-3);
+    align-items: stretch;
+  }
   .item-row .field:first-child { grid-column: 1 / -1; }
+  .item-row .field:nth-child(2) { grid-column: span 7; }
+  .item-row .field:nth-child(3) { grid-column: span 5; }
+  .item-row .item-total-row {
+    grid-column: 1 / -1;
+    display: flex; justify-content: space-between; align-items: center;
+    margin-top: var(--space-1);
+  }
+  .item-total-label { font-size: var(--text-xs); color: var(--muted); }
+  .item-total-value { font-size: var(--text-sm); font-weight: 600; color: var(--fg); }
 }
 @media (max-width: 374px) {
-  .item-row { grid-template-columns: 1fr 70px 40px; gap: var(--space-1); }
+  .item-row { padding: var(--space-2); gap: var(--space-1); }
 }
-.item-row .field { margin: 0; }
 
 /* ─── Invoice Preview (A4) ─────────────────────────────────────── */
 .preview-frame {
@@ -279,6 +300,20 @@ img { max-width: 100%; display: block; }
 .empty-state h3 { font-family: var(--font-display); font-size: var(--text-xl); font-weight: 600; margin-bottom: var(--space-2); }
 .empty-state p { color: var(--muted); font-size: var(--text-base); }
 
+/* ─── Dashboard Toolbar ──────────────────────────────────────── */
+.dashboard-toolbar { display: flex; flex-direction: column; gap: var(--space-3); margin-bottom: var(--space-5); }
+@media (min-width: 640px) { .dashboard-toolbar { flex-direction: row; align-items: center; } }
+.dashboard-search { position: relative; flex: 1; }
+.dashboard-search input { width: 100%; padding: 10px 14px 10px 36px; border: 1px solid var(--border); border-radius: var(--radius-pill); background: var(--bg); font-size: var(--text-sm); }
+.dashboard-search svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); width: 16px; height: 16px; color: var(--meta); pointer-events: none; }
+.filter-chips { display: flex; gap: var(--space-2); flex-wrap: wrap; }
+.filter-chip { padding: 6px 14px; border-radius: var(--radius-pill); font-size: var(--text-xs); font-weight: 600; border: 1px solid var(--border); background: var(--bg); color: var(--muted); cursor: pointer; transition: all var(--motion-fast); }
+.filter-chip.active { background: var(--accent); color: var(--accent-on); border-color: var(--accent); }
+
+/* ─── Invoice Card Actions ───────────────────────────────────── */
+.invoice-card-actions { display: flex; gap: var(--space-2); margin-top: var(--space-2); flex-wrap: wrap; }
+@media (min-width: 1024px) { .invoice-card-actions { margin-top: 0; } }
+
 /* ─── Settings / Client Management ─────────────────────────────── */
 .settings-grid { display: grid; grid-template-columns: 1fr; gap: var(--space-5); }
 @media (min-width: 768px) { .settings-grid { grid-template-columns: 1fr 1fr; } }
@@ -333,6 +368,20 @@ hr.divider { border: none; border-top: 1px solid var(--border-soft); margin: var
   z-index: 60; max-width: 90vw;
 }
 .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+/* ─── Modal ──────────────────────────────────────────────────── */
+.modal-overlay {
+  position: fixed; inset: 0; background: rgba(0,0,0,0.45); backdrop-filter: blur(4px);
+  display: none; align-items: center; justify-content: center; z-index: 100; padding: var(--space-4);
+}
+.modal-overlay.active { display: flex; }
+.modal {
+  background: var(--bg); border-radius: var(--radius-lg); padding: var(--space-6);
+  max-width: 400px; width: 100%; box-shadow: var(--elev-raised); text-align: center;
+}
+.modal h3 { font-size: var(--text-xl); font-weight: 600; margin-bottom: var(--space-2); }
+.modal p { color: var(--muted); font-size: var(--text-sm); margin-bottom: var(--space-5); }
+.modal-actions { display: flex; gap: var(--space-3); justify-content: center; }
 
 /* Number inputs: hide spinners */
 input[type="number"]::-webkit-inner-spin-button,

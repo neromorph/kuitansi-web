@@ -36,7 +36,10 @@ export default function Navbar({ currentPath = '/' }: Props) {
   return (
     <nav className="top-nav">
       <div className="top-nav-inner">
-        <a href="/" className="brand">BikinKuitansi</a>
+        <a href="/" className="brand">
+          <span>kuitansi.web.id</span>
+          <span className="brand-badge">Beta</span>
+        </a>
 
         <div className="nav-segments">
           <a href="/" className={`nav-seg${isActive('/') ? ' active' : ''}`}>Buat Invoice</a>
