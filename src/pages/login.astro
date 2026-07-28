@@ -1,7 +1,7 @@
 ---
 import Layout from '../layouts/Layout.astro';
 ---
-<Layout title="Login - kuitansi.web.id">
+<Layout title="Login - kuitansi.web.id" showNavbar={false}>
   <main class="flex flex-col items-center justify-center min-h-screen p-4">
     <h1 class="text-2xl font-bold mb-6">Login / Daftar</h1>
     <p class="mb-6 text-center text-gray-600">
@@ -27,15 +27,34 @@ import Layout from '../layouts/Layout.astro';
 
   <script>
     import { supabase } from '../lib/supabase';
+    import { sanitizeRedirect } from '../lib/sanitizeRedirect';
+
+    const params = new URLSearchParams(window.location.search);
+    const redirectTo = sanitizeRedirect(params.get('redirectTo'));
+    const encTarget = encodeURIComponent(redirectTo);
+    const baseUrl = window.location.origin;
+
+    // Jika sudah login, langsung alihkan ke target yang sudah disanitasi
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      if (session) {
+        window.location.replace(redirectTo);
+      }
+    });
     
     document.getElementById('google-login')?.addEventListener('click', async () => {
-      await supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: window.location.origin } });
+      await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: { redirectTo: baseUrl + '/auth/callback?redirectTo=' + encTarget }
+      });
     });
     
     document.getElementById('magic-link-form')?.addEventListener('submit', async (e) => {
       e.preventDefault();
       const email = (document.getElementById('email') as HTMLInputElement).value;
-      const { error } = await supabase.auth.signInWithOtp({ email, options: { emailRedirectTo: window.location.origin } });
+      const { error } = await supabase.auth.signInWithOtp({
+        email,
+        options: { emailRedirectTo: baseUrl + '/auth/callback?redirectTo=' + encTarget }
+      });
       if (error) alert(error.message);
       else alert('Link login telah dikirim ke email Anda!');
     });

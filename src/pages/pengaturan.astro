@@ -1,0 +1,14 @@
+---
+import Layout from '../layouts/Layout.astro';
+import AuthGuard from '../components/AuthGuard.astro';
+import SettingsPage from '../components/SettingsPage';
+---
+
+<Layout title="Pengaturan - kuitansi.web.id">
+  <AuthGuard>
+    <div style="max-width:var(--container-max);margin:2rem auto;padding:0 1rem">
+      <h1 class="section-title">Pengaturan</h1>
+      <SettingsPage client:load />
+    </div>
+  </AuthGuard>
+</Layout>

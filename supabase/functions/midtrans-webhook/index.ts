@@ -27,7 +27,8 @@ serve(async (req) => {
     // 2. Proses status sukses
     if (transaction_status === "capture" || transaction_status === "settlement") {
       // Ekstrak user_id dari order_id. Format: PRO-{user_id}-{timestamp}
-      const match = order_id.match(/^PRO-([^-]+)-/);
+      // user_id adalah UUID ber-hyphen, jadi gunakan greedy match sampai timestamp terakhir.
+      const match = order_id.match(/^PRO-(.+)-\d+$/);
       if (match && match[1]) {
         const userId = match[1];
 

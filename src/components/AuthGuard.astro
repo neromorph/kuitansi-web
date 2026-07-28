@@ -1,0 +1,30 @@
+---
+---
+
+<div id="auth-guard" style="position:relative">
+  <div id="auth-loading" style="display:flex;align-items:center;justify-content:center;min-height:60vh">
+    <p>Memuat...</p>
+  </div>
+  <div id="auth-content" style="display:none">
+    <slot />
+  </div>
+</div>
+
+<script>
+import { supabase } from '../lib/supabase';
+
+async function checkAuth() {
+  const { data: { session } } = await supabase.auth.getSession();
+  if (!session) {
+    const path = encodeURIComponent(window.location.pathname + window.location.search);
+    window.location.replace('/login?redirectTo=' + path);
+    return;
+  }
+  const loading = document.getElementById('auth-loading');
+  const content = document.getElementById('auth-content');
+  if (loading) loading.style.display = 'none';
+  if (content) content.style.display = 'block';
+}
+
+checkAuth();
+</script>

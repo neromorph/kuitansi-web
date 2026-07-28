@@ -1,0 +1,9 @@
+---
+import Layout from '../layouts/Layout.astro';
+import PreviewPage from '../components/PreviewPage';
+---
+<Layout title="Preview Invoice - kuitansi.web.id">
+  <main class="p-4" style="max-width:var(--container-max);margin:0 auto">
+    <PreviewPage client:load />
+  </main>
+</Layout>

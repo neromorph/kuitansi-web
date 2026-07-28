@@ -1,0 +1,56 @@
+---
+import Layout from '../../layouts/Layout.astro';
+---
+<Layout title="Mengalihkan..." showNavbar={false}>
+  <main style="display:flex;align-items:center;justify-content:center;min-height:100vh">
+    <p>Mengalihkan...</p>
+  </main>
+</Layout>
+
+<script>
+import { supabase } from '../../lib/supabase';
+
+// ── Catatan: URL /auth/callback harus ada di daftar izin "Redirect URLs" dashboard Supabase ──
+
+// Ponytail: sanitasi redirectTo inline dulu; ganti ke import jika util tumbuh.
+// Sebenarnya util sudah ada — ini adalah bug yang diperbaiki, duplikasi sengaja untuk menghindari dependensi chunk.
+// Ponytail: duplikasi dapat diterima untuk skrip kecil yang dibundel secara terpisah.
+
+const params = new URLSearchParams(window.location.search);
+const rawRedirect = params.get('redirectTo');
+
+const target = (() => {
+  // Sanitasi: hanya jalur relatif dengan asal yang sama yang diizinkan (penjaga open-redirect)
+  if (!rawRedirect) return '/riwayat';
+  if (!rawRedirect.startsWith('/')) return '/riwayat';
+  try {
+    const url = new URL(rawRedirect, window.location.origin);
+    if (url.origin !== window.location.origin) return '/riwayat';
+    return url.pathname + url.search;
+  } catch {
+    return '/riwayat';
+  }
+})();
+
+// Jika sesi sudah ada, segera alihkan
+supabase.auth.getSession().then(({ data: { session } }) => {
+  if (session) {
+    window.location.replace(target);
+    return;
+  }
+});
+
+// Tunggu sign-in
+const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+  if (event === 'SIGNED_IN' && session) {
+    subscription?.unsubscribe();
+    window.location.replace(target);
+  }
+});
+
+// Batas waktu fallback: jika tidak sign-in dalam 15 detik, alihkan ke target
+setTimeout(() => {
+  subscription?.unsubscribe();
+  window.location.replace(target);
+}, 15000);
+</script>
