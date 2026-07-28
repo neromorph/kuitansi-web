@@ -277,9 +277,7 @@ img { max-width: 100%; display: block; }
 }
 @media (min-width: 768px) { .action-bar { position: static; border: none; padding: var(--space-4) 0; justify-content: flex-start; background: transparent; } }
 
-/* ─── Two-pane layout (desktop form + preview) ─────────────────── */
-.pane-layout { display: grid; grid-template-columns: 1fr; gap: var(--space-6); }
-@media (min-width: 1024px) { .pane-layout { grid-template-columns: 1fr 1fr; align-items: start; } }
+
 
 /* ─── Typography Utilities ─────────────────────────────────────── */
 .text-muted { color: var(--muted); }
