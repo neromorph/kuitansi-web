@@ -1,3 +1,9 @@
 node_modules/
 dist/
 .env
+
+# Build artifacts
+.astro/
+
+# Subagent artifacts
+.pi-subagents/

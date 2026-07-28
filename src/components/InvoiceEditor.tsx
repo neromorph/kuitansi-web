@@ -172,6 +172,7 @@ export default function InvoiceEditor() {
       <nav className="top-nav no-print">
         <div className="top-nav-inner">
           <div className="brand">
+            <img src="/favicon.png" alt="" className="brand-logo" />
             <span>kuitansi.web.id</span>
             <span className="brand-badge">Beta</span>
           </div>
