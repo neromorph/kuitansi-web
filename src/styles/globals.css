@@ -270,7 +270,9 @@ img { max-width: 100%; display: block; }
 
 .avatar-upload { width: 80px; height: 80px; border-radius: 50%; background: var(--surface); display: flex; align-items: center; justify-content: center; font-size: var(--text-xs); color: var(--muted); margin-bottom: var(--space-3); border: 2px dashed var(--border); }
 
-/* ─── Action Bar (mobile sticky) ───────────────────────────────── */
+/* ─── Two-pane layout (desktop form + preview) ─────────────────── */
+.pane-layout { display: grid; grid-template-columns: 1fr; gap: var(--space-6); }
+@media (min-width: 1024px) { .pane-layout { grid-template-columns: 1fr 1fr; align-items: start; } }
 .action-bar {
   position: fixed; bottom: calc(56px + env(safe-area-inset-bottom)); left: 0; right: 0;
   background: var(--bg); border-top: 1px solid var(--border-soft); padding: var(--space-3) var(--space-4);

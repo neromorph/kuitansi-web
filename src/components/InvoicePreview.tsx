@@ -1,140 +1,138 @@
 import type { InvoiceData } from '../lib/types';
 import { formatRupiah } from '../lib/utils';
-import ProUpgradeButton from './ui/ProUpgradeButton';
 
 interface Props {
   data: InvoiceData;
-  subtotal: number;
-  ppnAmount: number;
-  total: number;
   isPro: boolean;
-  profile: any;
-  user: any;
-  onDownload: () => void;
-  onWhatsApp: () => void;
-  onSave: () => void;
 }
 
-export default function InvoicePreview({ data, subtotal, ppnAmount, total, isPro, profile, user, onDownload, onWhatsApp, onSave }: Props) {
+function computeTotals(data: InvoiceData) {
+  const subtotal = data.items.reduce(
+    (sum, item) => sum + item.price * item.quantity,
+    0,
+  );
+  const ppnAmount = subtotal * (data.ppn / 100);
+  const total = subtotal + ppnAmount - data.discount + data.shipping;
+  return { subtotal, ppnAmount, total };
+}
+
+export default function InvoicePreview({ data, isPro }: Props) {
+  const { subtotal, ppnAmount, total } = computeTotals(data);
+
   return (
-    <div className="space-y-4">
-      <div className="bg-white p-4 rounded-lg shadow flex flex-col md:flex-row justify-between items-center gap-3 no-print">
-        <div className="flex gap-2">
-          <button onClick={onDownload} className="bg-green-600 text-white px-4 py-2 rounded font-medium hover:bg-green-700 transition">📄 Download PDF</button>
-          {data.clientPhone && <button onClick={onWhatsApp} className="bg-emerald-500 text-white px-4 py-2 rounded font-medium hover:bg-emerald-600 transition">💬 Kirim WA</button>}
-          {user && <button onClick={onSave} className="bg-blue-600 text-white px-4 py-2 rounded font-medium hover:bg-blue-700 transition">💾 Simpan Invoice</button>}
+    <div id="pdf-template" className="bg-white border border-slate-200 rounded-lg p-6 text-xs text-slate-800 shadow-sm relative overflow-hidden min-h-[700px]">
+      {/* Watermark */}
+      {!isPro && (
+        <div className="absolute inset-0 flex items-center justify-center opacity-[0.04] pointer-events-none select-none rotate-[-30deg] text-5xl font-black tracking-widest text-slate-900">
+          KUITANSI.WEB.ID
         </div>
-        {!isPro && (
-          <ProUpgradeButton />
-        )}
-      </div>
+      )}
 
-      <div id="pdf-template" className="bg-white p-8 min-h-[1123px] w-full max-w-[794px] mx-auto shadow-md relative">
-        {!isPro && (
-          <div className="absolute inset-0 flex items-center justify-center pointer-events-none opacity-10">
-            <span className="text-6xl font-bold text-gray-400 rotate-[-45deg]">WATERMARK</span>
-          </div>
-        )}
-
-        <div className="flex justify-between items-start mb-8">
-          <div>
-            {isPro && profile?.logo_url ? (
-              <img src={profile.logo_url} alt="Logo" className="h-16 object-contain mb-2" crossOrigin="anonymous" />
-            ) : (
-              <div className="h-16 w-32 bg-gray-200 flex items-center justify-center text-xs text-gray-500 mb-2">
-                {isPro ? 'Upload Logo' : 'Free Tier'}
-              </div>
-            )}
-            <h2 className="text-xl font-bold">{data.senderName || 'Nama Toko Anda'}</h2>
-            <p className="text-sm text-gray-600 whitespace-pre-line">{data.senderAddress || 'Alamat Toko'}</p>
-            {data.senderNpwp && <p className="text-sm text-gray-600">NPWP: {data.senderNpwp}</p>}
+      <div className="relative z-10 space-y-5">
+        {/* Header Row */}
+        <div className="flex justify-between items-start">
+          <div className="w-20 h-10 rounded bg-slate-100 flex items-center justify-center text-[10px] text-slate-400 font-medium">
+            Logo
           </div>
           <div className="text-right">
-            <h1 className="text-3xl font-bold text-gray-800">INVOICE</h1>
-            <p className="text-sm text-gray-600">{data.invoiceNumber}</p>
-            {data.poNumber && <p className="text-sm text-gray-600">PO: {data.poNumber}</p>}
-            <div className="mt-2 text-sm">
-              <p><span className="text-gray-500">Tgl Terbit:</span> {data.issueDate || '-'}</p>
-              <p><span className="text-gray-500">Jatuh Tempo:</span> {data.dueDate || '-'}</p>
+            <h1 className="text-base font-bold uppercase tracking-wide">INVOICE</h1>
+            <p className="text-slate-500 mt-0.5">{data.invoiceNumber}</p>
+            <div className="mt-2 text-[11px] text-slate-600 space-y-0.5">
+              <p><span className="font-semibold">Tgl Terbit:</span> {data.issueDate || '-'}</p>
+              <p><span className="font-semibold">Jatuh Tempo:</span> {data.dueDate || '-'}</p>
             </div>
           </div>
         </div>
 
-        <div className="mb-8">
-          <p className="text-sm text-gray-500 mb-1">Ditagihkan Kepada:</p>
-          <h3 className="font-bold text-lg">{data.clientName || 'Nama Klien'}</h3>
-          {data.clientPhone && <p className="text-sm text-gray-600">{data.clientPhone}</p>}
+        {/* Parties Info */}
+        <div>
+          <p className="text-[11px] font-semibold text-slate-500 mb-0.5">Dari:</p>
+          <p className="font-semibold">{data.senderName || 'Nama Toko Anda'}</p>
+          <p className="text-slate-500">{data.senderAddress || 'Alamat Toko'}</p>
+        </div>
+        <div>
+          <p className="text-[11px] font-semibold text-slate-500 mb-0.5">Ditagihkan Kepada:</p>
+          <p className="font-semibold">{data.clientName || 'Nama Klien'}</p>
         </div>
 
-        <table className="w-full mb-8 text-sm">
+        {/* Item Table */}
+        <table className="w-full border-collapse">
           <thead>
-            <tr className="border-b-2 border-gray-800">
-              <th className="text-left py-2">Deskripsi</th>
-              <th className="text-right py-2">Harga</th>
-              <th className="text-right py-2">Qty</th>
-              <th className="text-right py-2">Total</th>
+            <tr className="border-b border-slate-300">
+              <th className="text-left py-2 text-[11px] font-semibold text-slate-500 uppercase">Deskripsi</th>
+              <th className="text-right py-2 text-[11px] font-semibold text-slate-500 uppercase">Harga</th>
+              <th className="text-center py-2 text-[11px] font-semibold text-slate-500 uppercase">Qty</th>
+              <th className="text-right py-2 text-[11px] font-semibold text-slate-500 uppercase">Total</th>
             </tr>
           </thead>
           <tbody>
-            {data.items.map((item, idx) => (
-              <tr key={idx} className="border-b border-gray-200">
-                <td className="py-2">{item.description || '-'}</td>
-                <td className="text-right py-2">{formatRupiah(item.price)}</td>
-                <td className="text-right py-2">{item.quantity}</td>
-                <td className="text-right py-2">{formatRupiah(item.price * item.quantity)}</td>
+            {data.items.map((item, i) => (
+              <tr key={i} className="border-b border-slate-100">
+                <td className="py-1.5">{item.description || '-'}</td>
+                <td className="py-1.5 text-right">{formatRupiah(item.price)}</td>
+                <td className="py-1.5 text-center">{item.quantity}</td>
+                <td className="py-1.5 text-right">{formatRupiah(item.price * item.quantity)}</td>
               </tr>
             ))}
           </tbody>
         </table>
 
-        <div className="flex justify-end mb-8">
-          <div className="w-64 space-y-2">
-            <div className="flex justify-between text-sm"><span>Subtotal</span><span>{formatRupiah(subtotal)}</span></div>
-            <div className="flex justify-between text-sm"><span>PPN ({data.ppn}%)</span><span>{formatRupiah(ppnAmount)}</span></div>
-            {data.discount > 0 && <div className="flex justify-between text-sm text-red-600"><span>Diskon</span><span>-{formatRupiah(data.discount)}</span></div>}
-            {data.shipping > 0 && <div className="flex justify-between text-sm"><span>Ongkir</span><span>{formatRupiah(data.shipping)}</span></div>}
-            <div className="flex justify-between font-bold text-lg border-t-2 border-gray-800 pt-2">
+        {/* Totals Block */}
+        <div className="flex justify-end">
+          <div className="w-1/2 space-y-0.5">
+            <div className="flex justify-between text-[11px]">
+              <span>Subtotal</span>
+              <span>{formatRupiah(subtotal)}</span>
+            </div>
+            <div className="flex justify-between text-[11px]">
+              <span>PPN ({data.ppn}%)</span>
+              <span>{formatRupiah(ppnAmount)}</span>
+            </div>
+            {data.discount > 0 && (
+              <div className="flex justify-between text-[11px] text-red-600">
+                <span>Diskon</span>
+                <span>-{formatRupiah(data.discount)}</span>
+              </div>
+            )}
+            {data.shipping > 0 && (
+              <div className="flex justify-between text-[11px]">
+                <span>Ongkir</span>
+                <span>{formatRupiah(data.shipping)}</span>
+              </div>
+            )}
+            <div className="flex justify-between text-sm font-bold border-t border-slate-300 pt-1 mt-1">
               <span>Total</span>
               <span>{formatRupiah(total)}</span>
             </div>
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-8 mb-8">
+        {/* Footer: Payment + Signature */}
+        <div className="flex justify-between items-end pt-2">
           <div>
-            <h4 className="font-bold text-sm mb-2">Pembayaran via Transfer:</h4>
-            <p className="text-sm">{data.bankName}</p>
-            <p className="text-sm font-medium">{data.bankAccount}</p>
-            <p className="text-sm">a.n {data.bankHolder}</p>
-            {isPro && profile?.qris_url && (
-              <div className="mt-3">
-                <p className="text-xs font-bold mb-1">ATAU SCAN QRIS:</p>
-                <img src={profile.qris_url} alt="QRIS" className="w-32 h-32 object-contain" crossOrigin="anonymous" />
-              </div>
-            )}
+            <p className="text-[11px] font-semibold mb-0.5">Pembayaran via Transfer:</p>
+            <p>{data.bankName || '-'}</p>
+            <p className="font-semibold">{data.bankAccount || '-'}</p>
+            <p>a.n {data.bankHolder || '-'}</p>
           </div>
-          <div className="text-right">
-            <div className="mb-4">
-              {isPro && profile?.stempel_url ? (
-                <img src={profile.stempel_url} alt="Stempel" className="h-24 object-contain ml-auto" crossOrigin="anonymous" />
-              ) : (
-                <div className="h-24 w-32 bg-gray-100 ml-auto flex items-center justify-center text-xs text-gray-400">Tanda Tangan / Stempel</div>
-              )}
-            </div>
+          <div className="w-32 h-20 bg-slate-50 border border-dashed border-slate-200 rounded flex items-center justify-center text-[10px] text-slate-400 text-center p-2">
+            Tanda Tangan / Stempel
           </div>
         </div>
 
+        {/* Notes */}
         {data.notes && (
-          <div className="bg-gray-50 p-3 rounded text-sm text-gray-700 mb-4">
-            <p className="font-medium mb-1">Catatan:</p>
-            <p className="whitespace-pre-line">{data.notes}</p>
+          <div className="pt-1">
+            <p className="text-[11px] font-semibold mb-0.5">Catatan:</p>
+            <p className="text-slate-500 whitespace-pre-line">{data.notes}</p>
           </div>
         )}
 
+        {/* Footer */}
         {!isPro && (
-          <div className="text-center mt-8 pt-4 border-t">
-            <p className="text-xs text-gray-400">Dibuat via kuitansi.web.id - Aplikasi Invoice Gratis & Mudah untuk UMKM</p>
-          </div>
+          <p className="text-[9px] text-slate-400 text-center pt-2 border-t border-slate-100">
+            Dibuat via kuitansi.web.id - Aplikasi Invoice Gratis & Mudah untuk UMKM
+          </p>
         )}
       </div>
     </div>

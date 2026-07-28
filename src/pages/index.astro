@@ -3,5 +3,5 @@ import Layout from '../layouts/Layout.astro';
 import InvoiceEditor from '../components/InvoiceEditor';
 ---
 <Layout title="kuitansi.web.id - Invoice Generator">
-  <InvoiceEditor client:load />
+  <InvoiceEditor client:only="react" />
 </Layout>

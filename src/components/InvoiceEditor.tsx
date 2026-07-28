@@ -25,15 +25,11 @@ const IconDownload = () => (
 const IconWhatsApp = () => (
   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
 );
-const IconSave = () => (
-  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
-);
 
 const IconEmpty = () => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
 );
 
-// ─── Types ──────────────────────────────────────────────────────
 type ViewId = 'form' | 'preview' | 'dashboard' | 'settings';
 
 interface AppState {
@@ -47,7 +43,6 @@ interface AppState {
   invoices: any[];
 }
 
-// ─── Main Component ─────────────────────────────────────────────
 export default function InvoiceEditor() {
   const [user, setUser] = useState<any>(null);
   const [profile, setProfile] = useState<any>(null);
@@ -100,7 +95,6 @@ export default function InvoiceEditor() {
     });
   }, []);
 
-  // Auto-save
   useEffect(() => {
     const t = setInterval(() => {
       localStorage.setItem('invoice_data', JSON.stringify(data));
@@ -157,8 +151,6 @@ export default function InvoiceEditor() {
     }
   };
 
-
-
   const navItems: { id: ViewId; label: string; icon: React.ReactNode }[] = [
     { id: 'form', label: 'Buat Invoice', icon: <IconFile /> },
     { id: 'preview', label: 'Preview', icon: <IconEye /> },
@@ -192,13 +184,11 @@ export default function InvoiceEditor() {
 
       {/* Main Content */}
       <main className="app-main">
-        {/* VIEW: Form */}
+        {/* VIEW: Form + Preview (desktop side-by-side) */}
         <section className={`view ${view === 'form' || view === 'preview' ? 'active' : ''}`}>
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-            {/* Kolom kiri: Banner + Form */}
-            <div className={`lg:col-span-7 ${view === 'preview' ? 'hidden lg:block' : 'block'}`}>
-              <h2 className="section-title">Buat Invoice Baru</h2>
-
+            {/* Left: Form */}
+            <div className={`lg:col-span-7 ${view === 'preview' ? 'hidden lg:block' : ''}`}>
               {!isPro && (
                 <div className="pro-banner no-print">
                   <h3>Mode Guest</h3>
@@ -207,39 +197,47 @@ export default function InvoiceEditor() {
                 </div>
               )}
 
+              <h2 className="section-title">Buat Invoice Baru</h2>
+
               <InvoiceForm data={data} setData={setData} isPro={isPro} />
 
               <div className="action-bar no-print">
                 <button className="btn btn-primary lg:hidden" onClick={() => setView('preview')}>Lihat Preview</button>
-                <button className="btn btn-secondary hidden lg:inline-flex" onClick={handleDownload}>Download PDF</button>
+                <button className="btn btn-secondary hidden lg:inline-flex" onClick={handleDownload}>
+                  <IconDownload /> Download PDF
+                </button>
               </div>
             </div>
 
-            {/* Kolom kanan: Live Preview (desktop, sticky) */}
-            <div className={`lg:col-span-5 lg:sticky lg:top-6 ${view === 'preview' ? 'block' : 'hidden'} lg:block`}>
-              <div className="hidden lg:flex items-center justify-between mb-2">
-                <span className="text-sm font-semibold text-slate-700">Live Preview</span>
-                <span className="bg-emerald-50 text-emerald-600 text-[10px] font-medium px-2 py-0.5 rounded">Auto Update</span>
-              </div>
-              <button className="btn btn-ghost btn-sm lg:hidden mb-2" onClick={() => setView('form')}>← Kembali ke Form</button>
-              <div className="origin-top lg:zoom-[0.65]">
-                <InvoicePreview
-                  data={data}
-                  subtotal={totals.subtotal}
-                  ppnAmount={totals.ppnAmount}
-                  total={totals.total}
-                  isPro={isPro}
-                  profile={profile}
-                  user={user}
-                  onDownload={handleDownload}
-                  onWhatsApp={handleWhatsApp}
-                  onSave={handleSave}
-                />
+            {/* Right: Preview (desktop sticky) */}
+            <div className={`hidden lg:block lg:col-span-5 ${view === 'preview' ? 'block' : ''}`}>
+              <div className="sticky top-6">
+                <div className="flex items-center justify-between mb-4">
+                  <h2 className="text-lg font-bold text-slate-800">Preview Invoice</h2>
+                  <div className="flex gap-2">
+                    <button className="btn btn-primary btn-sm" onClick={handleDownload}>
+                      <IconDownload /> PDF
+                    </button>
+                    {data.clientPhone && (
+                      <button className="btn btn-secondary btn-sm" onClick={handleWhatsApp}>
+                        <IconWhatsApp /> WA
+                      </button>
+                    )}
+                    {user && (
+                      <button className="btn btn-ghost btn-sm" onClick={handleSave}>Simpan</button>
+                    )}
+                  </div>
+                </div>
+                <button className="btn btn-ghost btn-sm lg:hidden mb-2" onClick={() => setView('form')}>← Kembali ke Form</button>
+                <div className="bg-white border border-slate-200 rounded-lg shadow-sm overflow-hidden">
+                  <div className="origin-top scale-[0.65]">
+                    <InvoicePreview data={data} isPro={isPro} />
+                  </div>
+                </div>
               </div>
             </div>
           </div>
         </section>
-
 
         {/* VIEW: Dashboard */}
         <section className={`view ${view === 'dashboard' ? 'active' : ''}`}>
@@ -325,7 +323,7 @@ export default function InvoiceEditor() {
 
             <div className="settings-section">
               <h3>Daftar Klien</h3>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
+              <div className="client-list-stack">
                 {appState.clients.map((c, i) => (
                   <div key={i} className="card-flat" style={{ padding: 'var(--space-3)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                     <div>
@@ -366,4 +364,3 @@ export default function InvoiceEditor() {
     </>
   );
 }
-
