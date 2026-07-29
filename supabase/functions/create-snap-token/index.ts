@@ -1,4 +1,5 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.0";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -11,7 +12,6 @@ serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
 
   try {
-    // 1. Verifikasi Auth User — langsung pakai Auth API, hindari supabase-js versi lawas
     const authHeader = req.headers.get("Authorization");
     if (!authHeader) {
       return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401, headers: corsHeaders });
@@ -24,7 +24,6 @@ serve(async (req) => {
     }
     const user = await userRes.json();
 
-    // 2. Siapkan Payload Midtrans
     const isProd = Deno.env.get("MIDTRANS_IS_PRODUCTION") === "true";
     const serverKey = Deno.env.get("MIDTRANS_SERVER_KEY");
     if (!serverKey) throw new Error("MIDTRANS_SERVER_KEY not configured");
@@ -33,15 +32,35 @@ serve(async (req) => {
       ? "https://app.midtrans.com/snap/v1/transactions"
       : "https://app.sandbox.midtrans.com/snap/v1/transactions";
 
-    // Format: PRO-{user_id_prefix}-{timestamp} (Midtrans max 50 chars)
+    // Format: PRO-{short_id}-{timestamp}
     const shortId = user.id.replace(/-/g, "").slice(0, 24);
     const orderId = `PRO-${shortId}-${Date.now()}`;
-    // Callback URLs: pakai Origin header supaya bisa beda per lingkungan (prod vs localhost)
+
+    // Insert pending subscription before Snap token — prevents dirty state
+    const supabaseAdmin = createClient(
+      SUPABASE_URL,
+      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""
+    );
+
+    const { error: subError } = await supabaseAdmin
+      .from("subscriptions")
+      .insert({
+        user_id: user.id,
+        order_id: orderId,
+        gross_amount: 10000,
+        status: "pending",
+      });
+
+    if (subError) {
+      console.error("Failed to insert subscription", subError);
+      throw new Error("Gagal menyiapkan pembayaran");
+    }
+
     const origin = req.headers.get("Origin") ?? Deno.env.get("SITE_URL") ?? "http://localhost:4321";
     const payload = {
-      transaction_details: { order_id: orderId, gross_amount: 49000 },
+      transaction_details: { order_id: orderId, gross_amount: 10000 },
       customer_details: { email: user.email },
-      item_details: [{ id: "PRO_UPGRADE", price: 49000, quantity: 1, name: "Akses Pro kuitansi.web.id (Lifetime)" }],
+      item_details: [{ id: "PRO_UPGRADE", price: 10000, quantity: 1, name: "Akses Pro kuitansi.web.id (Lifetime)" }],
       callbacks: {
         finish: `${origin}/riwayat`,
         unfinish: `${origin}/dashboard`,
@@ -49,7 +68,6 @@ serve(async (req) => {
       },
     };
 
-    // 3. Request ke Midtrans Snap API
     const res = await fetch(midtransUrl, {
       method: "POST",
       headers: {

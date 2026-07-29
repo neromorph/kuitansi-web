@@ -12,7 +12,6 @@ interface Profile {
   logo_url: string | null;
   stempel_url: string | null;
   qris_url: string | null;
-  is_pro: boolean;
 }
 
 interface Client { name: string; phone: string; }

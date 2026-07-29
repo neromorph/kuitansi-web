@@ -13,18 +13,38 @@ _Avoid_: Magic link, Google OAuth (belum diimplementasikan).
 **Test user** — `user@kuitansi.test` / `Test123!@`
 (dibuat via admin API, bypass rate limit).
 
+## Tier System
+
+| Tier | Auth | Invoice History | Footer Branding | Logo on PDF | Limit |
+|------|------|----------------|----------------|-------------|-------|
+| **Guest** | None (unauthenticated) | localStorage, 1 invoice | Yes | Yes (current session) | 1 invoice (local only) |
+| **Free** | Authenticated (email+password) | DB, up to 5 invoices | Yes | Saved to Storage | 5 invoices (RLS enforced) |
+| **Pro** | Authenticated, paid one-time | DB, unlimited | Removed | Saved to Storage | Unlimited |
+
+`is_pro()` computed via Postgres function from `subscriptions` table (status=active).
+Never reads `profiles.is_pro` boolean — prevents dirty state from failed payments.
+
 ## Payment (Midtrans Snap)
 
-**Pro Tier upgrade** — One-time Rp 49.000 via Midtrans Snap popup.
-- `create-snap-token` edge function generates token
-- `midtrans-webhook` edge function verifies signature & updates `is_pro`
+**Pro Tier upgrade** — One-time Rp 10.000 via Midtrans Snap popup.
+- `create-snap-token` edge function: inserts `pending` subscription row, then generates Snap token
+- `midtrans-webhook` edge function: verifies signature, updates `subscriptions.status` (active/failed/refunded)
 - `order_id` format: `PRO-{shortUserId}-{timestamp}` (max 50 chars)
-- JS callbacks handle in-page finish/unfinish/error
-- Midtrans redirects user to `/riwayat?order_id=...&transaction_status=...` on popup close
+- Price hardcoded server-side in edge function (10000), never from client
 
-**payment_history table** — mencatat semua status (pending, settlement, expire, dll).
-- Columns: user_id, order_id, transaction_id, gross_amount, payment_type, transaction_status, payment_method, paid_at, raw_response
+**subscriptions table** — tracks Midtrans payment states:
+- Columns: id, user_id, status (pending/active/failed/refunded), order_id, gross_amount, paid_at, created_at, updated_at
 - RLS: user only sees own records
+- `payment_history` table kept for legacy data; new records go to `subscriptions`
+
+## UX Flow (Guest → Pro)
+
+1. Guest fills invoice form
+2. Clicks "Simpan Invoice" → redirect to `/login?redirectTo=/`
+3. Guest clicks "⚡ Hapus Branding" → redirect to `/login`
+4. Free/Authenticated clicks "⚡ Hapus Branding" → opens ProUpgradeModal
+5. ProUpgradeModal calls `create-snap-token` → opens Midtrans Snap popup
+6. Payment settlement → webhook sets `subscriptions.status = 'active'` → page reload → `is_pro()` returns true
 
 ## Pages
 
@@ -45,6 +65,21 @@ Project: `xkhdoxpfjbuiskmspjbx`
 - Service role key used in edge functions for admin DB access
 - RLS enabled on all tables
 
+## Schema Changes (20250101000000_subscriptions)
+
+Added:
+- `subscriptions` table (replaces `profiles.is_pro` boolean)
+- `is_pro(user_id)` SQL function (security definer)
+- Invoice insert RLS: Free users max 5, Pro unlimited
+- `cleanup_abandoned_accounts()` function (optional cron, for MAU cleanup)
+
+Migration file: `supabase/migrations/20250101000000_subscriptions.sql`
+
+## Known Issues
+
+- `cleanup_abandoned_accounts()` deletes from `auth.users` — Supabase managed auth may reject direct DELETE. If fails, use Supabase Admin API via pg_net or edge function.
+- Guest "Hapus Branding" button redirects to login page (no modal) since user must exist in DB for subscription creation.
+
 ## Language
 
 **Invoice**:
@@ -52,9 +87,9 @@ Dokumen utama yang dihasilkan aplikasi, berisi tagihan pembayaran (memiliki tang
 _Avoid_: Kuitansi, Receipt (meskipun nama brand adalah BikinKuitansi, entitas teknisnya adalah Invoice).
 
 **Pro Tier**:
-Status akun user yang sudah melakukan *one-time payment*. Memiliki akses untuk menyimpan profil, logo, stempel, QRIS, riwayat invoice, dan menghapus watermark.
+User yang sudah melakukan *one-time payment* Rp 10.000.
 _Avoid_: Premium, Subscriber, Subscription.
 
 **Guest**:
-User yang tidak login. Hanya dapat membuat form invoice secara *client-side* dan mengunduh PDF ber-watermark, tanpa ada data yang disimpan ke database.
+User yang tidak login. Hanya client-side, localStorage. Tidak ada data di database.
 _Avoid_: Free Tier, Anonymous.

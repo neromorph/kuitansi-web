@@ -16,6 +16,7 @@ export interface SessionBackend {
   ensureLoaded: () => Promise<{ user: Record<string, any> | null }>;
   onAuthChange: (cb: (user: Record<string, any> | null) => void) => Unsubscribe;
   fetchProfile: (userId: string) => Promise<Record<string, any> | null>;
+  fetchIsPro: (userId: string) => Promise<boolean>;
 }
 
 export function createSession(backend: SessionBackend) {
@@ -48,7 +49,8 @@ export function createSession(backend: SessionBackend) {
 
     try {
       const profile = await backend.fetchProfile(user.id);
-      state = { user, profile, isPro: profile?.is_pro ?? false, loading: false };
+      const isPro = await backend.fetchIsPro(user.id);
+      state = { user, profile, isPro, loading: false };
     } catch {
       state = { user, profile: null, isPro: false, loading: false };
     }
@@ -86,7 +88,8 @@ export function createSession(backend: SessionBackend) {
       notify();
       try {
         const profile = await backend.fetchProfile(state.user!.id);
-        state = { ...state, profile, isPro: profile?.is_pro ?? false, loading: false };
+        const isPro = await backend.fetchIsPro(state.user!.id);
+        state = { ...state, profile, isPro, loading: false };
       } catch {
         state = { ...state, loading: false };
       }

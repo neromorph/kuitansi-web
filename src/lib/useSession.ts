@@ -25,6 +25,10 @@ function getSession(): Session {
         const { data } = await supabase.from('profiles').select('*').eq('id', userId).single();
         return data ?? null;
       },
+      fetchIsPro: async (userId) => {
+        const { data } = await supabase.rpc('is_pro', { user_id: userId });
+        return data ?? false;
+      },
     });
   }
   return sessionSingleton;

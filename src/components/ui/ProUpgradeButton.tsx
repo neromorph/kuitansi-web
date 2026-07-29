@@ -86,7 +86,7 @@ export default function ProUpgradeButton() {
       disabled={isLoading}
       className="btn btn-primary btn-sm"
     >
-      {isLoading ? "Memproses..." : "Upgrade Pro (Rp 49.000)"}
+      {isLoading ? "Memproses..." : "Upgrade Pro (Rp 10.000)"}
     </button>
   );
 }

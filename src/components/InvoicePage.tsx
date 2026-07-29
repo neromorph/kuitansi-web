@@ -99,10 +99,9 @@ export default function InvoicePage() {
   };
 
   const handleSave = async () => {
-    if (!user) { showToast('Simpan invoice butuh akun Pro'); return; }
+    if (!user) { window.location.href = '/login?redirectTo=/'; return; }
     const { error } = await supabase.from('invoices').insert({
       user_id: user.id,
-      status: 'UNPAID',
       ...toDbRow(data, totals),
     });
     if (error) showToast('Gagal menyimpan: ' + error.message);
@@ -119,11 +118,19 @@ export default function InvoicePage() {
       <section className={`view ${!mobilePreview ? 'active' : ''}`}>
         <div className="pane-layout">
           <div>
-            {!isPro && (
+          {!user && (
               <div className="pro-banner no-print">
                 <h3>Mode Guest</h3>
-                <p>Login &amp; Upgrade Pro untuk menyimpan riwayat, menghilangkan watermark, dan auto-fill data toko.</p>
-                <a href="/login" className="btn btn-primary btn-sm">Login / Daftar</a>
+                <p>Buat akun gratis untuk menyimpan profil toko, logo, dan riwayat invoice. Upgrade Pro untuk menghilangkan footer branding.</p>
+                <a href="/login" className="btn btn-primary btn-sm">Buat Akun Gratis</a>
+              </div>
+            )}
+
+            {user && !isPro && (
+              <div className="pro-banner no-print">
+                <h3>Akun Gratis</h3>
+                <p>Simpan hingga 5 invoice. Upgrade Pro untuk menghilangkan footer branding.</p>
+                <button className="btn btn-primary btn-sm" onClick={() => setProModalOpen(true)}>Upgrade Pro (Rp 10.000)</button>
               </div>
             )}
 
@@ -134,6 +141,11 @@ export default function InvoicePage() {
             <div className="action-bar no-print">
               <button className="btn btn-primary" onClick={() => setMobilePreview(true)}>Lihat Preview</button>
               <button className="btn btn-secondary" onClick={handleDownload}>Download PDF</button>
+              {!isPro && (
+                <button className="btn btn-secondary" onClick={() => user ? setProModalOpen(true) : window.location.href = '/login'}>
+                  ⚡ Hapus Branding (Rp 10.000)
+                </button>
+              )}
             </div>
           </div>
 
@@ -152,11 +164,20 @@ export default function InvoicePage() {
             <button className="btn btn-primary" onClick={handleDownload}>
               <IconDownload /> Download PDF
             </button>
+            {!isPro && (
+              <button className="btn btn-secondary" onClick={() => user ? setProModalOpen(true) : window.location.href = '/login'}>
+                ⚡ Hapus Branding (Rp 10.000)
+              </button>
+            )}
             <button className="btn btn-secondary" onClick={handleWhatsApp}>
               <IconWhatsApp /> Kirim WA
             </button>
-            {user && (
+            {user ? (
               <button className="btn btn-ghost" onClick={handleSave}>
+                <IconSave /> Simpan Invoice
+              </button>
+            ) : (
+              <button className="btn btn-ghost" onClick={() => window.location.href = '/login?redirectTo=/'}>
                 <IconSave /> Simpan Invoice
               </button>
             )}

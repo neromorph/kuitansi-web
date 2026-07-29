@@ -29,6 +29,10 @@ function fakeBackend(init: {
       }
       return profile;
     },
+    fetchIsPro: async (userId: string) => {
+      if (!hasExplicitProfile) return init.initialUser ? false : false;
+      return profile?.is_pro ?? false;
+    },
     setProfile: (p) => { profile = p; },
     fireAuth: (user: any) => {
       authCb?.(user);
@@ -141,6 +145,7 @@ function awaitIdle(): Promise<void> {
     fetchProfile: () => new Promise((resolve) => {
       resolveFetch = () => resolve({ id: 'u1', is_pro: true });
     }),
+    fetchIsPro: () => Promise.resolve(true),
     fireAuth: () => {},
   };
   const session = createSession(backend);

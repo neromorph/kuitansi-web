@@ -25,16 +25,10 @@ export default function InvoicePreview({ data, isPro, settings }: Props) {
 
   return (
     <div className="preview-frame" id="pdf-template">
-      {!isPro && (
-        <div className="preview-watermark">
-          <span>kuitansi.web.id</span>
-        </div>
-      )}
-
       <div className="preview-header">
         <div className="preview-header-left">
           <div className="preview-logo">
-            {isPro && settings?.logoUrl
+            {settings?.logoUrl
               ? <img src={esc(settings.logoUrl)} alt="Logo" />
               : 'Logo'}
           </div>
@@ -137,7 +131,7 @@ export default function InvoicePreview({ data, isPro, settings }: Props) {
 
       {!isPro && (
         <div className="preview-branding">
-          Dibuat via kuitansi.web.id - Aplikasi Invoice Gratis &amp; Mudah untuk UMKM
+          Dibuat secara gratis dengan kuitansi.web.id
         </div>
       )}
     </div>
