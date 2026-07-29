@@ -25,9 +25,6 @@ export default function Navbar({ currentPath = '/' }: Props) {
 
   const isActive = (p: string) => currentPath === p;
 
-  const guestLink = (path: string) =>
-    user ? path : `/login?redirectTo=${encodeURIComponent(path)}`;
-
   const handleLogout = async () => {
     await supabase.auth.signOut();
     window.location.href = '/';
@@ -44,9 +41,13 @@ export default function Navbar({ currentPath = '/' }: Props) {
         <div className="nav-segments">
           <a href="/" className={`nav-seg${isActive('/') ? ' active' : ''}`}>Buat Invoice</a>
           <a href="/preview" className={`nav-seg${isActive('/preview') ? ' active' : ''}`}>Preview</a>
-          <a href={guestLink('/riwayat')} className={`nav-seg${isActive('/riwayat') ? ' active' : ''}`}>Riwayat</a>
-          <a href={guestLink('/pembayaran')} className={`nav-seg${isActive('/pembayaran') ? ' active' : ''}`}>Pembayaran</a>
-          <a href={guestLink('/pengaturan')} className={`nav-seg${isActive('/pengaturan') ? ' active' : ''}`}>Pengaturan</a>
+          {user && (
+            <>
+              <a href="/riwayat" className={`nav-seg${isActive('/riwayat') ? ' active' : ''}`}>Riwayat</a>
+              <a href="/pembayaran" className={`nav-seg${isActive('/pembayaran') ? ' active' : ''}`}>Pembayaran</a>
+              <a href="/pengaturan" className={`nav-seg${isActive('/pengaturan') ? ' active' : ''}`}>Pengaturan</a>
+            </>
+          )}
         </div>
 
         <div className="nav-auth" style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
