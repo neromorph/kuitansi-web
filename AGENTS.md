@@ -77,6 +77,26 @@ _Do not use_: Free Tier, Anonymous.
 
 **Do not skip this workflow.** Violations are a breach of workspace standards.
 
+### CONTEXT.md as Project Memory
+
+CONTEXT.md is the canonical project memory file. Every agent MUST:
+
+1. **READ** CONTEXT.md at session start (after step 1 in Workflow Steps)
+2. **UPDATE** CONTEXT.md at session end with:
+   - Files modified or created
+   - Schema changes (new tables, columns, indexes)
+   - Auth config changes (email, OAuth, rate limits)
+   - Environment variables, secrets, API keys
+   - Known issues, workarounds, gotchas
+   - Test user credentials
+   - Deployment status (local / production)
+   - Decisions made and their rationale
+3. Source domain language from CONTEXT.md — update it when terms change
+
+This replaces scattered notes across sessions. One file. Always current.
+
+**Violation**: Any agent that makes a change without updating CONTEXT.md.
+
 ## Subagent Workflow
 
 Use structured subagent delegation for complex tasks:
