@@ -45,6 +45,7 @@ export default function Navbar({ currentPath = '/' }: Props) {
           <a href="/" className={`nav-seg${isActive('/') ? ' active' : ''}`}>Buat Invoice</a>
           <a href="/preview" className={`nav-seg${isActive('/preview') ? ' active' : ''}`}>Preview</a>
           <a href={guestLink('/riwayat')} className={`nav-seg${isActive('/riwayat') ? ' active' : ''}`}>Riwayat</a>
+          <a href={guestLink('/pembayaran')} className={`nav-seg${isActive('/pembayaran') ? ' active' : ''}`}>Pembayaran</a>
           <a href={guestLink('/pengaturan')} className={`nav-seg${isActive('/pengaturan') ? ' active' : ''}`}>Pengaturan</a>
         </div>
 

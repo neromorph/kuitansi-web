@@ -24,20 +24,33 @@ serve(async (req) => {
       return new Response("Invalid signature", { status: 400 });
     }
 
-    // 2. Proses status sukses
-    if (transaction_status === "capture" || transaction_status === "settlement") {
-      // Ekstrak user_id dari order_id. Format: PRO-{user_id}-{timestamp}
-      // user_id adalah UUID ber-hyphen, jadi gunakan greedy match sampai timestamp terakhir.
-      const match = order_id.match(/^PRO-(.+)-\d+$/);
-      if (match && match[1]) {
-        const userId = match[1];
+    // 2. Proses dan catat semua status pembayaran
+    // Ekstrak user_id dari order_id. Format: PRO-{shortUserId}-{timestamp}
+    const match = order_id.match(/^PRO-(.+)-\d+$/);
+    const userId = match?.[1];
 
-        // Bypass RLS menggunakan Service Role Key
-        const supabaseAdmin = createClient(
-          Deno.env.get("SUPABASE_URL") ?? "",
-          Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""
-        );
+    if (userId) {
+      const supabaseAdmin = createClient(
+        Deno.env.get("SUPABASE_URL") ?? "",
+        Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""
+      );
 
+      // Catat riwayat (semua status — pending, settlement, expire, dll)
+      await supabaseAdmin.from("payment_history").insert({
+        user_id: userId,
+        order_id,
+        transaction_id: body.transaction_id,
+        gross_amount: parseFloat(gross_amount ?? "0"),
+        payment_type: body.payment_type,
+        transaction_status,
+        status_code,
+        payment_method: body.payment_method ?? null,
+        paid_at: ["capture", "settlement"].includes(transaction_status) ? new Date().toISOString() : null,
+        raw_response: body,
+      }).catch(e => console.error("payment_history insert failed", e));
+
+      // Update profile jadi Pro hanya jika sukses
+      if (["capture", "settlement"].includes(transaction_status)) {
         const { error } = await supabaseAdmin
           .from("profiles")
           .update({ is_pro: true })

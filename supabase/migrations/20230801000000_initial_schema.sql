@@ -1,9 +1,6 @@
--- Hapus tabel lama jika ada (untuk iterasi aman)
-DROP TABLE IF EXISTS invoices;
-DROP TABLE IF EXISTS profiles;
-
+-- Migration 1: initial schema (re-runnable, preserves existing data)
 -- 1. TABEL PROFILES
-CREATE TABLE profiles (
+CREATE TABLE IF NOT EXISTS profiles (
     id UUID PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
     company_name TEXT,
     address TEXT,
@@ -26,6 +23,7 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
+DROP TRIGGER IF EXISTS tr_profiles_updated_at ON profiles;
 CREATE TRIGGER tr_profiles_updated_at
 BEFORE UPDATE ON profiles
 FOR EACH ROW EXECUTE FUNCTION set_updated_at();
@@ -40,12 +38,13 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql SECURITY DEFINER;
 
+DROP TRIGGER IF EXISTS on_auth_user_created ON auth.users;
 CREATE TRIGGER on_auth_user_created
   AFTER INSERT ON auth.users
   FOR EACH ROW EXECUTE PROCEDURE public.handle_new_user();
 
 -- 2. TABEL INVOICES (Semi-JSONB Schema)
-CREATE TABLE invoices (
+CREATE TABLE IF NOT EXISTS invoices (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     user_id UUID NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
     invoice_number TEXT NOT NULL,
@@ -59,17 +58,22 @@ CREATE TABLE invoices (
     updated_at TIMESTAMPTZ DEFAULT now() NOT NULL
 );
 
+DROP TRIGGER IF EXISTS tr_invoices_updated_at ON invoices;
 CREATE TRIGGER tr_invoices_updated_at
 BEFORE UPDATE ON invoices
 FOR EACH ROW EXECUTE FUNCTION set_updated_at();
 
 -- 3. ROW LEVEL SECURITY (RLS) DB
-
--- Enable RLS
 ALTER TABLE profiles ENABLE ROW LEVEL SECURITY;
 ALTER TABLE invoices ENABLE ROW LEVEL SECURITY;
 
--- Profile RLS: Hanya user pemilik yang bisa baca dan update profile miliknya
+DROP POLICY IF EXISTS "Users can view own profile" ON profiles;
+DROP POLICY IF EXISTS "Users can update own profile" ON profiles;
+DROP POLICY IF EXISTS "Users can view own invoices" ON invoices;
+DROP POLICY IF EXISTS "Users can insert own invoices" ON invoices;
+DROP POLICY IF EXISTS "Users can update own invoices" ON invoices;
+DROP POLICY IF EXISTS "Users can delete own invoices" ON invoices;
+
 CREATE POLICY "Users can view own profile" 
 ON profiles FOR SELECT 
 USING (auth.uid() = id);
@@ -78,7 +82,6 @@ CREATE POLICY "Users can update own profile"
 ON profiles FOR UPDATE 
 USING (auth.uid() = id);
 
--- Invoices RLS: CRUD hanya untuk pemilik invoice
 CREATE POLICY "Users can view own invoices" 
 ON invoices FOR SELECT 
 USING (auth.uid() = user_id);
@@ -95,19 +98,20 @@ CREATE POLICY "Users can delete own invoices"
 ON invoices FOR DELETE 
 USING (auth.uid() = user_id);
 
-
 -- 4. STORAGE BUCKET & RLS POLICIES
--- Pastikan ekstensi storage di Supabase aktif. Bucket bernama 'assets'.
 INSERT INTO storage.buckets (id, name, public) 
 VALUES ('assets', 'assets', true)
 ON CONFLICT (id) DO NOTHING;
 
--- Storage RLS: Siapapun (bahkan anonim) bisa baca dari bucket 'assets'
+DROP POLICY IF EXISTS "Public Read Access" ON storage.objects;
+DROP POLICY IF EXISTS "Users can upload own assets" ON storage.objects;
+DROP POLICY IF EXISTS "Users can update own assets" ON storage.objects;
+DROP POLICY IF EXISTS "Users can delete own assets" ON storage.objects;
+
 CREATE POLICY "Public Read Access" 
 ON storage.objects FOR SELECT 
 USING (bucket_id = 'assets');
 
--- Storage RLS: Hanya user terautentikasi yang bisa insert file ke foldernya sendiri (assets/logos/{user_id}/...)
 CREATE POLICY "Users can upload own assets" 
 ON storage.objects FOR INSERT 
 WITH CHECK (
@@ -115,7 +119,6 @@ WITH CHECK (
     auth.uid()::text = (storage.foldername(name))[2]
 );
 
--- Storage RLS: Hanya user terautentikasi yang bisa update file miliknya sendiri
 CREATE POLICY "Users can update own assets" 
 ON storage.objects FOR UPDATE 
 USING (
@@ -123,7 +126,6 @@ USING (
     auth.uid()::text = (storage.foldername(name))[2]
 );
 
--- Storage RLS: Hanya user terautentikasi yang bisa hapus file miliknya sendiri
 CREATE POLICY "Users can delete own assets" 
 ON storage.objects FOR DELETE 
 USING (

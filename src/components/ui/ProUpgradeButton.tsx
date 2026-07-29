@@ -35,16 +35,28 @@ export default function ProUpgradeButton() {
   const handleUpgrade = async () => {
     setIsLoading(true);
     try {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session) throw new Error("Anda harus login terlebih dahulu.");
+      // Refresh session before invoking — token may be stale
+      const { data: { session } } = await supabase.auth.refreshSession();
+      if (!session) {
+        const { data: { session: fallback } } = await supabase.auth.getSession();
+        if (!fallback) throw new Error("Anda harus login terlebih dahulu.");
+      }
 
       // 1. Minta Token Snap ke Edge Function
-      const { data, error } = await supabase.functions.invoke("create-snap-token");
-      if (error) throw error;
-      if (!data?.snap_token) throw new Error("Gagal mengambil token pembayaran.");
+      const invokeRes = await supabase.functions.invoke("create-snap-token");
+      if (invokeRes.error) {
+        // FunctionsHttpError.context is the Response object
+        // Gateway returns {code, message}, our function returns {error}
+        const body = invokeRes.response
+          ? await invokeRes.response.json().catch(() => ({}))
+          : {};
+        throw new Error((body as any)?.error ?? (body as any)?.message ?? invokeRes.error.message);
+      }
+      const snapToken = (invokeRes.data as any)?.snap_token;
+      if (!snapToken) throw new Error("Gagal mengambil token pembayaran.");
 
       // 2. Buka Popup Midtrans
-      window.snap.pay(data.snap_token, {
+      window.snap.pay(snapToken, {
         onSuccess: () => {
           // Webhook di background akan update DB. 
           // Di frontend, cukup beri tahu sukses dan refresh UI.

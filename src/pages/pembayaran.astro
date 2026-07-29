@@ -1,0 +1,13 @@
+---
+import Layout from '../layouts/Layout.astro';
+import AuthGuard from '../components/AuthGuard.astro';
+import PembayaranPage from '../components/PembayaranPage';
+---
+
+<Layout title="Riwayat Pembayaran - kuitansi.web.id">
+  <AuthGuard>
+    <main class="app-main">
+      <PembayaranPage client:load />
+    </main>
+  </AuthGuard>
+</Layout>
