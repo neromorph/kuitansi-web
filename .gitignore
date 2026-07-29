@@ -7,3 +7,7 @@ dist/
 
 # Subagent artifacts
 .pi-subagents/
+
+# Research artifacts
+.firecrawl/
+.midtrans-snap/
