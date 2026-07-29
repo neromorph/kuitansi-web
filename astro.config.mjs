@@ -6,7 +6,10 @@ export default defineConfig({
   integrations: [react()],
   vite: {
     build: {
-      chunkSizeWarningLimit: 1000, // ponytail: html2pdf.js is 916KB, raise from 500KB default
+      chunkSizeWarningLimit: 1000,
+    },
+    optimizeDeps: {
+      include: ['html2pdf.js'],
     },
   },
 });

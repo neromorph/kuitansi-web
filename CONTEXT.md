@@ -79,6 +79,7 @@ Migration file: `supabase/migrations/20250101000000_subscriptions.sql`
 
 - `cleanup_abandoned_accounts()` deletes from `auth.users` — Supabase managed auth may reject direct DELETE. If fails, use Supabase Admin API via pg_net or edge function.
 - Guest "Hapus Branding" button redirects to login page (no modal) since user must exist in DB for subscription creation.
+- **html2canvas** skips React `{}` text children in some DOM contexts. Client name (h3) and phone (p) in "Ditagihkan Kepada" section use `dangerouslySetInnerHTML` + `esc()` as workaround. `esc()` HTML-escapes via textContent before innerHTML, so XSS is not a concern. If html2canvas version changes, retest this section.
 
 ## Language
 

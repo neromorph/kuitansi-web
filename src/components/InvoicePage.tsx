@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { supabase } from '../lib/supabase';
 import { formatRupiah } from '../lib/utils';
 import { computeTotals, toDbRow, emptyInvoice } from '../lib/invoice';
@@ -48,6 +48,8 @@ export default function InvoicePage() {
   const [mobilePreview, setMobilePreview] = useState(false);
   const [toast, setToast] = useState('');
   const [proModalOpen, setProModalOpen] = useState(false);
+  const pdfDesktop = useRef<HTMLDivElement>(null);
+  const pdfMobile = useRef<HTMLDivElement>(null);
 
   const showToast = useCallback((msg: string) => {
     setToast(msg);
@@ -78,16 +80,24 @@ export default function InvoicePage() {
   const totals = computeTotals(data);
 
   const handleDownload = async () => {
-    const html2pdf = (await import('html2pdf.js')).default;
-    const element = document.getElementById('pdf-template');
-    if (!element) return;
-    html2pdf().set({
-      margin: 0,
-      filename: `${data.invoiceNumber}.pdf`,
-      image: { type: 'jpeg', quality: 0.98 },
-      html2canvas: { scale: 2, useCORS: true },
-      jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
-    }).from(element).save();
+    try {
+      const html2pdf = (await import('html2pdf.js')).default;
+      const element = pdfDesktop.current?.offsetParent != null
+        ? pdfDesktop.current
+        : pdfMobile.current?.offsetParent != null
+          ? pdfMobile.current
+          : null;
+      if (!element) return;
+      await html2pdf().set({
+        margin: 0,
+        filename: `${data.invoiceNumber}.pdf`,
+        image: { type: 'jpeg', quality: 0.98 },
+        html2canvas: { scale: 2, useCORS: true },
+        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+      }).from(element).save();
+    } catch (e) {
+      showToast('Gagal download PDF: ' + (e instanceof Error ? e.message : 'Unknown error'));
+    }
   };
 
   const handleWhatsApp = () => {
@@ -152,7 +162,7 @@ export default function InvoicePage() {
           {/* Desktop preview sidebar */}
           <div className="desktop-preview">
             <h2 className="section-title">Preview Invoice</h2>
-            <InvoicePreview data={data} isPro={isPro} settings={settings} />
+            <InvoicePreview ref={pdfDesktop} data={data} isPro={isPro} settings={settings} />
           </div>
         </div>
       </section>
@@ -185,7 +195,7 @@ export default function InvoicePage() {
           <button className="btn btn-ghost btn-sm no-print mb-2" onClick={() => setMobilePreview(false)}>
             <IconBack /> Kembali ke Form
           </button>
-          <InvoicePreview data={data} isPro={isPro} settings={settings} />
+          <InvoicePreview ref={pdfMobile} data={data} isPro={isPro} settings={settings} />
         </div>
       </section>
 

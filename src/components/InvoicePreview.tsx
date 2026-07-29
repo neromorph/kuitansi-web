@@ -1,3 +1,4 @@
+import { forwardRef } from 'react';
 import type { InvoiceData } from '../lib/types';
 import { formatRupiah } from '../lib/utils';
 import { computeTotals } from '../lib/invoice';
@@ -20,11 +21,11 @@ function esc(s: string | undefined | null): string {
   return d.innerHTML;
 }
 
-export default function InvoicePreview({ data, isPro, settings }: Props) {
+const InvoicePreview = forwardRef<HTMLDivElement, Props>(function InvoicePreview({ data, isPro, settings }: Props, ref) {
   const { subtotal, ppnAmount, total } = computeTotals(data);
 
   return (
-    <div className="preview-frame" id="pdf-template">
+    <div className="preview-frame" id="pdf-template" ref={ref}>
       <div className="preview-header">
         <div className="preview-header-left">
           <div className="preview-logo">
@@ -55,11 +56,11 @@ export default function InvoicePreview({ data, isPro, settings }: Props) {
         </div>
       </div>
 
-      <div style={{ marginBottom: 'var(--space-8)' }}>
-        <p style={{ fontSize: '12px', color: 'var(--muted)', marginBottom: '4px' }}>Ditagihkan Kepada:</p>
-        <h3 style={{ fontWeight: 600, fontSize: '18px' }}>{esc(data.clientName || 'Nama Klien')}</h3>
-        {data.clientPhone && <p style={{ fontSize: '13px', color: 'var(--muted)' }}>{esc(data.clientPhone)}</p>}
-      </div>
+      <div style={{ marginBottom: 'var(--space-8)' }} dangerouslySetInnerHTML={{
+        __html: `<p style="font-size:12px;color:var(--muted);margin-bottom:4px">Ditagihkan Kepada:</p>
+          <h3 style="font-weight:600;font-size:18px;color:var(--fg)">${esc(data.clientName || 'Nama Klien')}</h3>
+          ${data.clientPhone ? `<p style="font-size:13px;color:var(--muted)">${esc(data.clientPhone)}</p>` : ''}`
+      }} />
 
       <div className="preview-table-wrap">
         <table className="preview-table">
@@ -136,4 +137,6 @@ export default function InvoicePreview({ data, isPro, settings }: Props) {
       )}
     </div>
   );
-}
+});
+
+export default InvoicePreview;
