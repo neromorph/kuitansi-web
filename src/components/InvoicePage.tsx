@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { supabase } from '../lib/supabase';
-import { formatRupiah } from '../lib/utils';
+import { formatRupiah, downloadPdf, sendWhatsApp } from '../lib/utils';
 import { computeTotals, toDbRow, emptyInvoice } from '../lib/invoice';
 import { useSession } from '../lib/useSession';
 import type { InvoiceData } from '../lib/types';
@@ -81,31 +81,21 @@ export default function InvoicePage() {
 
   const handleDownload = async () => {
     try {
-      const html2pdf = (await import('html2pdf.js')).default;
       const element = pdfDesktop.current?.offsetParent != null
         ? pdfDesktop.current
         : pdfMobile.current?.offsetParent != null
           ? pdfMobile.current
           : null;
       if (!element) return;
-      await html2pdf().set({
-        margin: 0,
-        filename: `${data.invoiceNumber}.pdf`,
-        image: { type: 'jpeg', quality: 0.98 },
-        html2canvas: { scale: 2, useCORS: true },
-        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
-      }).from(element).save();
+      await downloadPdf(element, `${data.invoiceNumber}.pdf`);
     } catch (e) {
-      showToast('Gagal download PDF: ' + (e instanceof Error ? e.message : 'Unknown error'));
+      showToast('Gagal mengunduh PDF. Periksa koneksi lalu coba lagi.');
     }
   };
 
   const handleWhatsApp = () => {
-    let phone = (data.clientPhone || '').replace(/\D/g, '');
-    if (!phone) { showToast('Nomor WhatsApp klien kosong'); return; }
-    if (!phone.startsWith('62')) phone = '62' + phone.replace(/^0/, '');
     const text = `Halo ${data.clientName}, berikut ringkasan tagihan Anda:\n\nNo. Invoice: ${data.invoiceNumber}\nTotal: ${formatRupiah(totals.total)}\n\nSilakan cek dokumen PDF yang saya lampirkan. Terima kasih!`;
-    window.open(`https://wa.me/${phone}?text=${encodeURIComponent(text)}`, '_blank');
+    if (!sendWhatsApp(data.clientPhone, text)) showToast('Nomor WhatsApp klien kosong');
   };
 
   const handleSave = async () => {
@@ -114,7 +104,7 @@ export default function InvoicePage() {
       user_id: user.id,
       ...toDbRow(data, totals),
     });
-    if (error) showToast('Gagal menyimpan: ' + error.message);
+    if (error) showToast('Gagal menyimpan Invoice. Periksa koneksi lalu coba lagi.');
     else showToast('Invoice disimpan');
   };
 
@@ -138,7 +128,7 @@ export default function InvoicePage() {
 
             {user && !isPro && (
               <div className="pro-banner no-print">
-                <h3>Akun Gratis</h3>
+                <h3>Belum memiliki Pro Tier</h3>
                 <p>Simpan hingga 5 invoice. Upgrade Pro untuk menghilangkan footer branding.</p>
                 <button className="btn btn-primary btn-sm" onClick={() => setProModalOpen(true)}>Upgrade Pro (Rp 10.000)</button>
               </div>

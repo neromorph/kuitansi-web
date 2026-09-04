@@ -64,8 +64,9 @@ export default function InvoiceForm({ data, setData, isPro, clients, setClients 
       {/* ── No. Invoice & PO ── */}
       <div className="field-row cols-2">
         <div className="field">
-          <label>No. Invoice</label>
+          <label htmlFor="inv-number">No. Invoice</label>
           <input
+            id="inv-number"
             type="text"
             value={data.invoiceNumber}
             onChange={(e) => setData((d) => ({ ...d, invoiceNumber: e.target.value }))}
@@ -73,8 +74,9 @@ export default function InvoiceForm({ data, setData, isPro, clients, setClients 
           />
         </div>
         <div className="field">
-          <label>No. PO <span className="text-muted text-sm">(Opsional)</span></label>
+          <label htmlFor="inv-po">No. PO <span className="text-muted text-sm">(Opsional)</span></label>
           <input
+            id="inv-po"
             type="text"
             value={data.poNumber}
             onChange={(e) => setData((d) => ({ ...d, poNumber: e.target.value }))}
@@ -82,16 +84,18 @@ export default function InvoiceForm({ data, setData, isPro, clients, setClients 
           />
         </div>
         <div className="field">
-          <label>Tgl Terbit</label>
+          <label htmlFor="inv-issue">Tgl Terbit</label>
           <input
+            id="inv-issue"
             type="date"
             value={data.issueDate}
             onChange={(e) => onIssueDateChange(e.target.value)}
           />
         </div>
         <div className="field">
-          <label>Tgl Jatuh Tempo</label>
+          <label htmlFor="inv-due">Tgl Jatuh Tempo</label>
           <input
+            id="inv-due"
             type="date"
             value={data.dueDate}
             onChange={(e) => setData((d) => ({ ...d, dueDate: e.target.value }))}
@@ -103,8 +107,9 @@ export default function InvoiceForm({ data, setData, isPro, clients, setClients 
       <h3 className="section-subtitle">Ditagihkan Kepada</h3>
       <div className="field-row cols-2">
         <div className="field" style={{ gridColumn: '1 / -1' }}>
-          <label>Nama Klien</label>
+          <label htmlFor="inv-client">Nama Klien</label>
           <input
+            id="inv-client"
             type="text"
             value={data.clientName}
             onChange={(e) => onClientChange(e.target.value)}
@@ -119,8 +124,9 @@ export default function InvoiceForm({ data, setData, isPro, clients, setClients 
           </datalist>
         </div>
         <div className="field" style={{ gridColumn: '1 / -1' }}>
-          <label>No. WhatsApp</label>
+          <label htmlFor="inv-phone">No. WhatsApp</label>
           <input
+            id="inv-phone"
             type="tel"
             value={data.clientPhone}
             onChange={(e) => setData((d) => ({ ...d, clientPhone: e.target.value }))}
@@ -132,8 +138,9 @@ export default function InvoiceForm({ data, setData, isPro, clients, setClients 
       {/* ── Detail Toko / Pengirim ── */}
       <h3 className="section-subtitle">Detail Toko / Pengirim</h3>
       <div className="field">
-        <label>Nama Toko</label>
+        <label htmlFor="inv-sender">Nama Toko</label>
         <input
+          id="inv-sender"
           type="text"
           placeholder="Nama toko atau brand Anda"
           value={data.senderName}
@@ -141,8 +148,9 @@ export default function InvoiceForm({ data, setData, isPro, clients, setClients 
         />
       </div>
       <div className="field">
-        <label>Alamat</label>
+        <label htmlFor="inv-address">Alamat</label>
         <textarea
+          id="inv-address"
           placeholder="Alamat lengkap toko"
           rows={2}
           value={data.senderAddress}
@@ -151,8 +159,9 @@ export default function InvoiceForm({ data, setData, isPro, clients, setClients 
       </div>
       <div className="field-row cols-2">
         <div className="field">
-          <label>NPWP <span className="text-muted text-sm">(Opsional)</span></label>
+          <label htmlFor="inv-npwp">NPWP <span className="text-muted text-sm">(Opsional)</span></label>
           <input
+            id="inv-npwp"
             type="text"
             placeholder="09.123.456.7-123.000"
             value={data.senderNpwp}
@@ -170,7 +179,9 @@ export default function InvoiceForm({ data, setData, isPro, clients, setClients 
           return (
             <div className="item-row" key={i}>
               <div className="field">
+                <label className="sr-only" htmlFor={`item-desc-${i}`}>Deskripsi item {i + 1}</label>
                 <input
+                  id={`item-desc-${i}`}
                   type="text"
                   placeholder="Deskripsi"
                   value={item.description}
@@ -178,23 +189,25 @@ export default function InvoiceForm({ data, setData, isPro, clients, setClients 
                 />
               </div>
               <div className="field">
+                <label className="sr-only" htmlFor={`item-price-${i}`}>Harga item {i + 1}</label>
                 <input
+                  id={`item-price-${i}`}
                   type="number"
-                  placeholder="Harga"
                   value={item.price || ''}
                   onChange={(e) => updateItem(i, 'price', Number(e.target.value))}
                 />
               </div>
               <div className="field">
+                <label className="sr-only" htmlFor={`item-qty-${i}`}>Jumlah item {i + 1}</label>
                 <input
+                  id={`item-qty-${i}`}
                   type="number"
-                  placeholder="Qty"
                   value={item.quantity}
                   onChange={(e) => updateItem(i, 'quantity', Number(e.target.value))}
                 />
               </div>
               <div className="item-total-row">
-                <span className="item-total-label">Total Rp {new Intl.NumberFormat('id-ID').format(itemTotal)}</span>
+                <span className="item-total-label tabular-nums">Total Rp {new Intl.NumberFormat('id-ID').format(itemTotal)}</span>
                 <button
                   className="btn btn-ghost btn-sm btn-icon"
                   onClick={() => removeItem(i)}
@@ -224,8 +237,9 @@ export default function InvoiceForm({ data, setData, isPro, clients, setClients 
       <h3 className="section-subtitle">Kalkulasi &amp; Biaya</h3>
       <div className="field-row cols-3">
         <div className="field">
-          <label>PPN (%)</label>
+          <label htmlFor="inv-ppn">PPN (%)</label>
           <input
+            id="inv-ppn"
             type="number"
             value={data.ppn}
             min="0"
@@ -234,8 +248,9 @@ export default function InvoiceForm({ data, setData, isPro, clients, setClients 
           />
         </div>
         <div className="field">
-          <label>Diskon (Rp)</label>
+          <label htmlFor="inv-discount">Diskon (Rp)</label>
           <input
+            id="inv-discount"
             type="number"
             value={data.discount}
             min="0"
@@ -243,8 +258,9 @@ export default function InvoiceForm({ data, setData, isPro, clients, setClients 
           />
         </div>
         <div className="field">
-          <label>Ongkir (Rp)</label>
+          <label htmlFor="inv-shipping">Ongkir (Rp)</label>
           <input
+            id="inv-shipping"
             type="number"
             value={data.shipping}
             min="0"
@@ -257,8 +273,9 @@ export default function InvoiceForm({ data, setData, isPro, clients, setClients 
       <h3 className="section-subtitle">Pembayaran</h3>
       <div className="field-row cols-2">
         <div className="field">
-          <label>Nama Bank</label>
+          <label htmlFor="inv-bank">Nama Bank</label>
           <input
+            id="inv-bank"
             type="text"
             placeholder="BCA, Mandiri, BNI, dll"
             value={data.bankName}
@@ -266,8 +283,9 @@ export default function InvoiceForm({ data, setData, isPro, clients, setClients 
           />
         </div>
         <div className="field">
-          <label>No. Rekening</label>
+          <label htmlFor="inv-account">No. Rekening</label>
           <input
+            id="inv-account"
             type="text"
             placeholder="1234567890"
             value={data.bankAccount}
@@ -275,8 +293,9 @@ export default function InvoiceForm({ data, setData, isPro, clients, setClients 
           />
         </div>
         <div className="field" style={{ gridColumn: '1 / -1' }}>
-          <label>A/N Rekening</label>
+          <label htmlFor="inv-holder">A/N Rekening</label>
           <input
+            id="inv-holder"
             type="text"
             placeholder="Nama pemilik rekening"
             value={data.bankHolder}
@@ -288,7 +307,9 @@ export default function InvoiceForm({ data, setData, isPro, clients, setClients 
       {/* ── Catatan & Syarat ── */}
       <h3 className="section-subtitle">Catatan &amp; Syarat</h3>
       <div className="field">
+        <label className="sr-only" htmlFor="inv-notes">Catatan dan syarat</label>
         <textarea
+          id="inv-notes"
           rows={2}
           placeholder="Contoh: Pembayaran maks 7 hari setelah invoice terbit."
           value={data.notes}

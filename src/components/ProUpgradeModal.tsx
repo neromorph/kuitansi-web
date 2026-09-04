@@ -1,82 +1,60 @@
-import { useState, useEffect } from "react";
-import { supabase } from "../lib/supabase";
-
-declare global {
-  interface Window {
-    snap: any;
-  }
-}
+import { useState, useEffect, useRef } from "react";
+import { injectSnapScript, runUpgradeFlow } from "../lib/upgrade";
 
 export default function ProUpgradeModal({ open, onClose }: { open: boolean; onClose: () => void }) {
   const [loading, setLoading] = useState(false);
+  const overlayRef = useRef<HTMLDivElement>(null);
+  const prevFocus = useRef<HTMLElement | null>(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
 
   useEffect(() => {
     if (!open) return;
-    const clientKey = import.meta.env.PUBLIC_MIDTRANS_CLIENT_KEY;
-    const isProd = import.meta.env.PUBLIC_MIDTRANS_IS_PRODUCTION === "true";
-    const scriptUrl = isProd
-      ? "https://app.midtrans.com/snap/snap.js"
-      : "https://app.sandbox.midtrans.com/snap/snap.js";
-
-    const script = document.createElement("script");
-    script.src = scriptUrl;
-    script.setAttribute("data-client-key", clientKey);
-    script.async = true;
-    document.body.appendChild(script);
-
+    const cleanupScript = injectSnapScript();
+    prevFocus.current = document.activeElement as HTMLElement | null;
+    const overlay = overlayRef.current;
+    const focusables = () =>
+      overlay
+        ? Array.from(overlay.querySelectorAll<HTMLElement>('button:not([disabled])')).filter(el => el.offsetParent !== null)
+        : [];
+    focusables()[0]?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') { onCloseRef.current(); return; }
+      if (e.key !== 'Tab') return;
+      const f = focusables();
+      if (f.length === 0) return;
+      const first = f[0];
+      const last = f[f.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    };
+    document.addEventListener('keydown', onKey);
     return () => {
-      document.body.removeChild(script);
+      document.removeEventListener('keydown', onKey);
+      cleanupScript();
+      prevFocus.current?.focus();
     };
   }, [open]);
 
   const handleUpgrade = async () => {
     setLoading(true);
     try {
-      const { data: { session } } = await supabase.auth.refreshSession();
-      if (!session) {
-        const { data: { session: fallback } } = await supabase.auth.getSession();
-        if (!fallback) throw new Error("Anda harus login terlebih dahulu.");
-      }
-
-      const invokeRes = await supabase.functions.invoke("create-snap-token");
-      if (invokeRes.error) {
-        const body = invokeRes.response
-          ? await invokeRes.response.json().catch(() => ({}))
-          : {};
-        throw new Error((body as any)?.error ?? (body as any)?.message ?? invokeRes.error.message);
-      }
-      const snapToken = (invokeRes.data as any)?.snap_token;
-      if (!snapToken) throw new Error("Gagal mengambil token pembayaran.");
-
-      window.snap.pay(snapToken, {
-        onSuccess: () => {
-          alert("Pembayaran Berhasil! Akun Anda kini berstatus Pro.");
-          window.location.reload();
-        },
-        onPending: () => {
-          alert("Silakan selesaikan instruksi pembayaran Anda.");
-        },
-        onError: () => {
-          alert("Pembayaran Gagal. Silakan coba lagi.");
-        },
-        onClose: () => {
-          setLoading(false);
-        }
-      });
+      await runUpgradeFlow(() => setLoading(false));
     } catch (err: any) {
       console.error(err);
-      alert(err.message || "Terjadi kesalahan sistem.");
+      alert('Gagal memproses pembayaran. Periksa koneksi lalu coba lagi.');
       setLoading(false);
     }
   };
 
   return (
     <div
+      ref={overlayRef}
       className={`modal-overlay ${open ? 'active' : ''}`}
       onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
     >
-      <div className="modal">
-        <h3>Upgrade ke Pro</h3>
+      <div className="modal" role="dialog" aria-modal="true" aria-labelledby="pro-upgrade-title">
+        <h3 id="pro-upgrade-title">Upgrade ke Pro</h3>
         <p>Hilangkan footer branding, simpan riwayat tak terbatas, upload stempel &amp; QRIS, dan auto-fill data toko.</p>
         <p className="text-muted text-sm" style={{ marginBottom: 'var(--space-4)' }}>Rp 10.000 — pembayaran satu kali, akses seumur hidup.</p>
         <div className="modal-actions">

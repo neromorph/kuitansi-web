@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import InvoicePreview from './InvoicePreview';
+import { sendWhatsApp, downloadPdf } from '../lib/utils';
 import { useSession } from '../lib/useSession';
 import type { InvoiceData } from '../lib/types';
 
@@ -27,16 +28,9 @@ export default function PreviewPage() {
 
   const handleDownload = async () => {
     if (!data) return;
-    const html2pdf = (await import('html2pdf.js')).default;
     const element = document.getElementById('pdf-template');
     if (!element) return;
-    html2pdf().set({
-      margin: 0,
-      filename: `${data.invoiceNumber}.pdf`,
-      image: { type: 'jpeg', quality: 0.98 },
-      html2canvas: { scale: 2, useCORS: true },
-      jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
-    }).from(element).save();
+    await downloadPdf(element, `${data.invoiceNumber}.pdf`);
   };
 
   if (!data) {
@@ -59,11 +53,8 @@ export default function PreviewPage() {
           <IconDownload /> Download PDF
         </button>
         <button className="btn btn-secondary" onClick={() => {
-          let phone = (data.clientPhone || '').replace(/\D/g, '');
-          if (!phone) { alert('Nomor WhatsApp klien kosong'); return; }
-          if (!phone.startsWith('62')) phone = '62' + phone.replace(/^0/, '');
           const text = `Halo ${data.clientName}, berikut ringkasan tagihan Anda:\n\nNo. Invoice: ${data.invoiceNumber}\nSilakan cek dokumen PDF yang saya lampirkan. Terima kasih!`;
-          window.open(`https://wa.me/${phone}?text=${encodeURIComponent(text)}`, '_blank');
+          if (!sendWhatsApp(data.clientPhone, text)) alert('Nomor WhatsApp klien kosong');
         }}>
           <IconWhatsApp /> Kirim WA
         </button>

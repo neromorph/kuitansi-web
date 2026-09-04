@@ -67,14 +67,14 @@ export default function PembayaranPage() {
       <h2 className="section-title">Riwayat Pembayaran</h2>
 
       {payments.length === 0 && (
-        <p className="text-muted">Belum ada riwayat pembayaran.</p>
+        <p className="text-muted">Belum ada riwayat pembayaran. Riwayat muncul setelah Anda membeli Pro Tier.</p>
       )}
 
       <div className="payment-list">
         {payments.map((p) => (
           <div className="card-flat" key={p.id} style={{ padding: "var(--space-4)", display: "flex", justifyContent: "space-between", alignItems: "center", gap: "var(--space-3)" }}>
             <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ fontWeight: 600, fontSize: "var(--text-sm)", marginBottom: "2px" }}>
+              <div className="tabular-nums" style={{ fontWeight: 600, fontSize: "var(--text-sm)", marginBottom: "2px" }}>
                 {fmtRupiah(p.gross_amount)}
               </div>
               <div style={{ fontSize: "var(--text-xs)", color: "var(--muted)" }}>

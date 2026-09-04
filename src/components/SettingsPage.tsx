@@ -53,7 +53,7 @@ export default function SettingsPage() {
       .from('profiles')
       .update({ company_name, address, phone, npwp })
       .eq('id', profile.id);
-    setMsg(error ? `Gagal: ${error.message}` : 'Tersimpan.');
+    setMsg(error ? 'Gagal menyimpan pengaturan. Periksa koneksi lalu coba lagi.' : 'Tersimpan.');
     setSaving(false);
     if (!error) await refresh();
   };
@@ -63,10 +63,10 @@ export default function SettingsPage() {
     const ext = file.name.split('.').pop() || 'png';
     const path = `${type}/${profile.id}/${type}-${Date.now()}.${ext}`;
     const { error: upErr } = await supabase.storage.from('assets').upload(path, file, { upsert: true });
-    if (upErr) { setMsg(`Upload gagal: ${upErr.message}`); return; }
+    if (upErr) { setMsg('Upload gambar gagal. Periksa koneksi lalu coba lagi.'); return; }
     const { data: { publicUrl } } = supabase.storage.from('assets').getPublicUrl(path);
     const { error: updErr } = await supabase.from('profiles').update({ [column]: publicUrl }).eq('id', profile.id);
-    if (updErr) { setMsg(`Update gagal: ${updErr.message}`); return; }
+    if (updErr) { setMsg('Gagal menyimpan gambar. Periksa koneksi lalu coba lagi.'); return; }
     setProfile(p => p ? { ...p, [column]: publicUrl } : p);
     setMsg('Gambar tersimpan.');
     await refresh();
@@ -106,8 +106,9 @@ export default function SettingsPage() {
           <h3>Profil Toko</h3>
           <div className="avatar-upload">Logo</div>
           <div className="field" style={{ marginBottom: 'var(--space-3)' }}>
-            <label>Nama Toko</label>
+            <label htmlFor="set-company">Nama Toko</label>
             <input
+              id="set-company"
               type="text"
               value={profile.company_name || ''}
               onChange={e => setProfile(p => p ? { ...p, company_name: e.target.value } : p)}
@@ -115,8 +116,9 @@ export default function SettingsPage() {
             />
           </div>
           <div className="field" style={{ marginBottom: 'var(--space-3)' }}>
-            <label>Alamat</label>
+            <label htmlFor="set-address">Alamat</label>
             <textarea
+              id="set-address"
               value={profile.address || ''}
               onChange={e => setProfile(p => p ? { ...p, address: e.target.value } : p)}
               rows={2}
@@ -124,8 +126,9 @@ export default function SettingsPage() {
             />
           </div>
           <div className="field">
-            <label>NPWP</label>
+            <label htmlFor="set-npwp">NPWP</label>
             <input
+              id="set-npwp"
               type="text"
               value={profile.npwp || ''}
               onChange={e => setProfile(p => p ? { ...p, npwp: e.target.value } : p)}
@@ -138,8 +141,9 @@ export default function SettingsPage() {
         <div className="settings-section">
           <h3>Rekening Bank Default</h3>
           <div className="field" style={{ marginBottom: 'var(--space-3)' }}>
-            <label>Nama Bank</label>
+            <label htmlFor="set-bank">Nama Bank</label>
             <input
+              id="set-bank"
               type="text"
               value={profile.phone || ''}
               onChange={e => setProfile(p => p ? { ...p, phone: e.target.value } : p)}
@@ -148,12 +152,12 @@ export default function SettingsPage() {
           </div>
           {/* ponytail: bank fields not in profile schema yet — reusing phone as placeholder for bank_name */}
           <div className="field" style={{ marginBottom: 'var(--space-3)' }}>
-            <label>No. Rekening</label>
-            <input type="text" placeholder="1234567890" disabled />
+            <label htmlFor="set-account">No. Rekening</label>
+            <input id="set-account" type="text" placeholder="1234567890" disabled />
           </div>
           <div className="field">
-            <label>A/N Rekening</label>
-            <input type="text" placeholder="Nama pemilik rekening" disabled />
+            <label htmlFor="set-holder">A/N Rekening</label>
+            <input id="set-holder" type="text" placeholder="Nama pemilik rekening" disabled />
           </div>
           <p className="text-muted text-xs" style={{ marginTop: 'var(--space-2)' }}>Bank detail akan tersedia di update berikutnya.</p>
         </div>
@@ -162,25 +166,27 @@ export default function SettingsPage() {
         <div className="settings-section">
           <h3>Status Akun</h3>
           <p className="text-muted text-sm" style={{ marginBottom: 'var(--space-3)' }}>
-            Saat ini: <strong>{isPro ? 'Pro' : 'Guest'}</strong>
+            Saat ini: <strong>{isPro ? 'Pro Tier' : 'Belum Pro'}</strong>
           </p>
           <div className="field" style={{ marginBottom: 'var(--space-3)' }}>
-            <label>Upload Stempel</label>
-            <div className="avatar-upload avatar-wide pro-lock" style={{ position: 'relative', cursor: isPro ? 'pointer' : 'not-allowed' }}
-              onClick={() => isPro && document.getElementById('stampInput')?.click()}>
+            <label htmlFor="set-stamp-btn" id="set-stamp-label">Upload Stempel</label>
+            <button type="button" id="set-stamp-btn" aria-labelledby="set-stamp-label set-stamp-btn" className="avatar-upload avatar-wide pro-lock"
+              disabled={!isPro}
+              onClick={() => document.getElementById('stampInput')?.click()}>
               {profile.stempel_url ? <img src={profile.stempel_url} alt="Stempel" style={{ maxWidth: '100%', maxHeight: 80, objectFit: 'contain' }} /> : 'Stempel / Tanda Tangan'}
               {!isPro && <ProLockBadge />}
-              {isPro && <input id="stampInput" type="file" accept="image/*" style={{ display: 'none' }} onChange={e => { const f = e.target.files?.[0]; if (f) uploadAsset('stamps', f, 'stempel_url'); }} />}
-            </div>
+            </button>
+            {isPro && <input id="stampInput" type="file" accept="image/*" style={{ display: 'none' }} onChange={e => { const f = e.target.files?.[0]; if (f) uploadAsset('stamps', f, 'stempel_url'); }} />}
           </div>
           <div className="field" style={{ marginBottom: 'var(--space-3)' }}>
-            <label>Upload QRIS</label>
-            <div className="avatar-upload avatar-wide pro-lock" style={{ position: 'relative', cursor: isPro ? 'pointer' : 'not-allowed' }}
-              onClick={() => isPro && document.getElementById('qrisInput')?.click()}>
+            <label htmlFor="set-qris-btn" id="set-qris-label">Upload QRIS</label>
+            <button type="button" id="set-qris-btn" aria-labelledby="set-qris-label set-qris-btn" className="avatar-upload avatar-wide pro-lock"
+              disabled={!isPro}
+              onClick={() => document.getElementById('qrisInput')?.click()}>
               {profile.qris_url ? <img src={profile.qris_url} alt="QRIS" style={{ maxWidth: '100%', maxHeight: 80, objectFit: 'contain' }} /> : 'QRIS Code'}
               {!isPro && <ProLockBadge />}
-              {isPro && <input id="qrisInput" type="file" accept="image/*" style={{ display: 'none' }} onChange={e => { const f = e.target.files?.[0]; if (f) uploadAsset('qris', f, 'qris_url'); }} />}
-            </div>
+            </button>
+            {isPro && <input id="qrisInput" type="file" accept="image/*" style={{ display: 'none' }} onChange={e => { const f = e.target.files?.[0]; if (f) uploadAsset('qris', f, 'qris_url'); }} />}
           </div>
           {!isPro && <ProUpgradeButton />}
         </div>
@@ -202,12 +208,12 @@ export default function SettingsPage() {
           {showAddClient && (
             <div className="client-add-form">
               <div className="field" style={{ marginBottom: 'var(--space-2)' }}>
-                <label>Nama Klien</label>
-                <input type="text" value={newClientName} onChange={e => setNewClientName(e.target.value)} placeholder="Nama klien atau perusahaan" />
+                <label htmlFor="set-client-name">Nama Klien</label>
+                <input id="set-client-name" type="text" value={newClientName} onChange={e => setNewClientName(e.target.value)} placeholder="Nama klien atau perusahaan" />
               </div>
               <div className="field" style={{ marginBottom: 'var(--space-2)' }}>
-                <label>No. WhatsApp</label>
-                <input type="tel" value={newClientPhone} onChange={e => setNewClientPhone(e.target.value)} placeholder="6281234567890" />
+                <label htmlFor="set-client-phone">No. WhatsApp</label>
+                <input id="set-client-phone" type="tel" value={newClientPhone} onChange={e => setNewClientPhone(e.target.value)} placeholder="6281234567890" />
               </div>
               <div className="client-add-actions">
                 <button className="btn btn-primary btn-sm" onClick={addClient}>Simpan</button>
