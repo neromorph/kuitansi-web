@@ -97,6 +97,86 @@ This replaces scattered notes across sessions. One file. Always current.
 
 **Violation**: Any agent that makes a change without updating CONTEXT.md.
 
+## Self-Hosted Supabase (nisnmfd) — Migration Target
+
+Supabase stack self-hosted on `nisnmfd` (Ubuntu 24.04, 185.197.250.97 public, 100.119.164.5 tailnet). Used to replace Supabase cloud plan for BikinKuitansi.
+
+### Access
+
+| Service | URL | Notes |
+|---------|-----|-------|
+| API (Kong) | `https://api.kuitansi.web.id` | Cloudflare proxy OFF, Traefik TLS |
+| Studio (dashboard) | `https://studio.kuitansi.web.id` | Tailnet-only (100.119.164.5), CGNAT |
+| DB (Postgres) | Internal only (`db:5432` on `supabase_default` network) | Not exposed externally |
+
+### SSH Access
+
+```
+ssh nisnmfd-tailscale   # HostName 100.119.164.5, User mufid, IdentityFile ~/.ssh/personal
+cd ~/supabase
+docker compose ps        # check status
+docker compose up -d     # restart all
+```
+
+### Directory Layout on nisnmfd
+
+```
+~/supabase/
+  docker-compose.yml          # upstream official Supabase compose
+  docker-compose.override.yml # thin Traefik/network overrides
+  .env                        # generated secrets (KEEP REDACTED)
+  .env.old                    # previous env backup
+  volumes/
+    db/                       # Postgres PGDATA (persistent)
+    pooler/                   # Supavisor config
+```
+
+### Current Status (all healthy as of session end)
+
+| Container | Status |
+|-----------|--------|
+| supabase-db | Up (healthy) |
+| supabase-kong | Up (healthy, port 8000) |
+| supabase-auth | Up (healthy) |
+| supabase-rest | Up (healthy) |
+| supabase-storage | Up (healthy) |
+| supabase-pooler | Up (healthy) |
+| supabase-realtime | Up (healthy) |
+| supabase-studio | Up (healthy, port 3000) |
+| supabase-meta | Up (healthy) |
+| supabase-edge-functions | Up (healthy) |
+| supabase-imgproxy | Up (healthy) |
+
+### Key Environment Variables (.env)
+
+- `POSTGRES_HOST` / `POSTGRES_PORT` — bound to `127.0.0.1` ( Traefik only)
+- `DASHBOARD_USERNAME` / `DASHBOARD_PASSWORD` — from `generate-keys.sh` output
+- `JWT_SECRET`, `JWT_EXPIRY` — auth signing
+- `VAULT_ENC_KEY` — 16 ASCII chars, AES-128 key for pooler
+- `REALTIME_DB_ENC_KEY` — 16 ASCII chars, AES-128 key for realtime
+- `ANON_KEY` / `SERVICE_KEY` — Supabase API keys
+- `STUDIO_PASSWORD` — hashed dashboard password
+
+### Override File (`docker-compose.override.yml`)
+
+- `kong` + `studio`: exposed via Traefik (`traefik_web` external network)
+- All other services: `traefik.enable=false`
+- DB ports: `127.0.0.1:5432`, Kong: `127.0.0.1:8000`
+- No custom DNS override needed (Docker embedded DNS works)
+
+### DNS Records (Cloudflare)
+
+- `api.kuitansi.web.id` → A `185.197.250.97` (proxy OFF)
+- `studio.kuitansi.web.id` → A `100.119.164.5` (tailnet only, no proxy)
+
+### Migration Notes (cloud → self-hosted)
+
+- The invoice-generator project currently uses Supabase cloud.
+- Migration target is this self-hosted instance.
+- Need to: export cloud DB schema/data, import into self-hosted `supabase` DB, update `SUPABASE_URL`/`SUPABASE_KEY` in invoice-generator `.env`.
+- Studio credentials and API keys are in `~/supabase/.env` on nisnmfd.
+- Do **not** commit `.env` or real secrets to any repo.
+
 ## Subagent Workflow
 
 Use structured subagent delegation for complex tasks:
